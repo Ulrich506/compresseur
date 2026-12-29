@@ -1,27 +1,25 @@
 [package]
 name = "archive-formats"
-version = { workspace = true }
-edition = { workspace = true }
-license = { workspace = true }
-authors = { workspace = true }
-description = "Archive format implementations for Project Archive"
+description = "Adaptateurs ZIP, TAR.ZST, TAR.GZ, 7Z et RAR"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
 
 [dependencies]
-archive-domain = { path = "../archive-domain", workspace = true }
-archive-filesystem = { path = "../archive-filesystem", workspace = true }
-zip = { workspace = true }
-tar = { workspace = true }
-flate2 = { workspace = true }
-zstd = { workspace = true }
-tokio = { workspace = true }
-bytes = { workspace = true }
-futures = { workspace = true }
-tracing = { workspace = true }
-thiserror = { workspace = true }
-anyhow = { workspace = true }
-crc32fast = { workspace = true }
-uuid = { workspace = true }
-chrono = { workspace = true }
+archive-domain.workspace = true
+archive-filesystem.workspace = true
+zip.workspace = true
+tar.workspace = true
+flate2.workspace = true
+zstd.workspace = true
+sevenz-rust2.workspace = true
+unrar_sys.workspace = true
+widestring.workspace = true
+zeroize.workspace = true
+chrono.workspace = true
 
 [dev-dependencies]
-tempfile = "3.8"
+tempfile.workspace = true

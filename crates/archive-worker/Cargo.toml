@@ -1,25 +1,23 @@
 [package]
 name = "archive-worker"
-version = { workspace = true }
-edition = { workspace = true }
-license = { workspace = true }
-authors = { workspace = true }
-description = "Standalone worker binary for Project Archive"
+description = "Binaire autonome de Project Archive, protocole JSON Lines sur stdin/stdout"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
 
 [[bin]]
 name = "archive-worker"
 path = "src/main.rs"
 
 [dependencies]
-archive-domain = { workspace = true }
-archive-filesystem = { workspace = true }
-archive-formats = { workspace = true }
-archive-engine = { workspace = true }
-tokio = { workspace = true }
-tracing = { workspace = true }
-tracing-subscriber = { workspace = true }
-clap = { workspace = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
-thiserror = { workspace = true }
-anyhow = { workspace = true }
+archive-domain.workspace = true
+archive-engine.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

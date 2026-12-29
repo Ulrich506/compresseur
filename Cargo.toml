@@ -9,64 +9,54 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
+rust-version = "1.93"
 license = "MIT OR Apache-2.0"
 authors = ["Project Archive Team"]
-description = "Project Archive - Desktop archive management application"
-repository = "https://github.com/project-archive/project-archive"
+publish = false
 
+# Chaque dépendance est justifiée dans docs/DEPENDENCIES.md.
 [workspace.dependencies]
-# Core dependencies
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-thiserror = "1.0"
-anyhow = "1.0"
-tracing = { version = "0.1", features = ["std"] }
-tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
-chrono = { version = "0.4", features = ["serde"] }
-uuid = { version = "1.7", features = ["v4", "serde", "fast-rng"] }
+zeroize = "1.9"
 
-# Filesystem
 walkdir = "2.5"
-tempfile = "3.8"
-fs_extra = "1.3"
+fs4 = "1.1"
+filetime = "0.2"
+rustix = { version = "1.1", features = ["fs", "process"] }
+crc32fast = "1.5"
 
-# Archive formats
-zip = { version = "0.6", features = ["deflate", "bzip2", "time"], default-features = false }
-tar = "0.4"
-flate2 = "1.0"
-zstd = { version = "0.13", default-features = false }
-crc32fast = "1.3"
+zip = { version = "9.10", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate64", "bzip2", "zstd", "aes-crypto", "chrono"] }
+tar = { version = "0.4", default-features = false }
+flate2 = { version = "1.2", default-features = false, features = ["zlib-rs"] }
+zstd = { version = "0.14", default-features = false, features = ["zstdmt"] }
+sevenz-rust2 = { version = "0.30", default-features = false, features = ["aes256", "bzip2", "compress", "ppmd", "deflate", "zstd"] }
+unrar_sys = "0.5.8"
+widestring = "1.2"
 
-# Async/IO
-tokio = { version = "1.38", features = ["full"] }
-bytes = "1.5"
-futures = "0.3"
+rusqlite = { version = "0.44", features = ["bundled"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+uuid = { version = "1", features = ["v4", "serde"] }
 
-# CLI
-clap = { version = "4.5", features = ["derive", "env"] }
+tempfile = "3"
 
-# Testing
-tempdir = "0.3"
-
-# SQLite
-rusqlite = { version = "0.31", features = ["bundled"] }
-
-# Local crates
 archive-domain = { path = "crates/archive-domain" }
 archive-filesystem = { path = "crates/archive-filesystem" }
 archive-formats = { path = "crates/archive-formats" }
 archive-engine = { path = "crates/archive-engine" }
-archive-worker = { path = "crates/archive-worker" }
 
 [profile.release]
 opt-level = 3
 lto = true
 codegen-units = 1
 strip = true
-panic = "abort"
 
 [profile.dev]
-opt-level = 0
-debug = true
+debug = "line-tables-only"
+
+# Codecs optimisés même en développement : les tests restent rapides.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

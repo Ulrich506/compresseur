@@ -1,45 +1,78 @@
-//! SQLite persistence for settings and history.
+//! Persistance SQLite des paramètres et de l'historique.
 //!
-//! Only structured metadata is stored: archive contents never go into the database.
-//! All timestamps are ISO-8601 UTC strings.
+//! Uniquement des métadonnées structurées : ni contenu de fichier, ni secret.
+//! Les horodatages sont en ISO 8601 UTC.
 
 use std::fs;
 use std::path::Path;
+use std::time::Duration;
 
+use archive_domain::{ArchiveError, ArchiveResult, ErrorCode};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::Value;
-use uuid::Uuid;
-
-use archive_domain::{ArchiveError, ArchiveResult};
 
 const SCHEMA_VERSION: i64 = 1;
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, Default)]
-pub struct CleanupReport {
-    pub deleted_count: usize,
-    pub freed_bytes: u64,
-    pub skipped: Vec<String>,
-}
+/// Entrées renvoyées à l'interface, les plus récentes d'abord.
+const HISTORY_LIMIT: i64 = 5000;
 
 pub struct Storage {
     conn: Connection,
 }
 
+fn storage_error(e: impl std::fmt::Display) -> ArchiveError {
+    ArchiveError::new(
+        ErrorCode::StorageError,
+        "La base de données locale est inaccessible.",
+    )
+    .with_details(e)
+}
+
+fn now() -> String {
+    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
 impl Storage {
+    /// Ouvre la base. Un fichier illisible est mis de côté (jamais supprimé) et
+    /// remplacé par une base neuve.
     pub fn open(db_path: &Path) -> ArchiveResult<Self> {
         if let Some(parent) = db_path.parent() {
-            fs::create_dir_all(parent).map_err(ArchiveError::Io)?;
+            fs::create_dir_all(parent).map_err(|e| ArchiveError::io("Base de données", e))?;
         }
-        let conn = Connection::open(db_path).map_err(|e| ArchiveError::Other(anyhow::anyhow!(e)))?;
-        conn.execute_batch("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;")
-            .map_err(|e| ArchiveError::Other(anyhow::anyhow!(e)))?;
-        let version: i64 = conn
-            .query_row("PRAGMA user_version", [], |row| row.get(0))
-            .map_err(|e| ArchiveError::Other(anyhow::anyhow!(e)))?;
+        match Self::try_open(db_path) {
+            Ok(storage) => Ok(storage),
+            Err(e)
+                if matches!(
+                    e.sqlite_error_code(),
+                    Some(rusqlite::ErrorCode::NotADatabase | rusqlite::ErrorCode::DatabaseCorrupt)
+                ) =>
+            {
+                let stamp = chrono::Utc::now().format("%Y%m%dT%H%M%S%3f");
+                let aside = db_path.with_extension(format!("corrupt-{stamp}"));
+                fs::rename(db_path, &aside).map_err(|e| ArchiveError::io("Base de données", e))?;
+                for suffix in ["-wal", "-shm"] {
+                    let mut journal = db_path.as_os_str().to_owned();
+                    journal.push(suffix);
+                    let mut target = aside.as_os_str().to_owned();
+                    target.push(suffix);
+                    let _ = fs::rename(journal, target);
+                }
+                Self::try_open(db_path).map_err(storage_error)
+            }
+            Err(e) => Err(storage_error(e)),
+        }
+    }
+
+    fn try_open(db_path: &Path) -> rusqlite::Result<Self> {
+        let mut conn = Connection::open(db_path)?;
+        conn.busy_timeout(Duration::from_secs(5))?;
+        conn.pragma_update(None, "journal_mode", "WAL")?;
+        conn.pragma_update(None, "synchronous", "NORMAL")?;
+        let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
         if version < SCHEMA_VERSION {
-            conn.execute_batch(
-                "BEGIN IMMEDIATE;
-                 CREATE TABLE IF NOT EXISTS settings (
+            // Les migrations futures s'ajoutent ici, une par version.
+            let tx = conn.transaction()?;
+            tx.execute_batch(
+                "CREATE TABLE IF NOT EXISTS settings (
                      key TEXT PRIMARY KEY,
                      value TEXT NOT NULL,
                      updated_at TEXT NOT NULL
@@ -50,38 +83,30 @@ impl Storage {
                      type TEXT NOT NULL,
                      status TEXT NOT NULL,
                      format TEXT,
-                     source TEXT,
-                     destination TEXT,
-                     original_bytes INTEGER NOT NULL DEFAULT 0,
-                     final_bytes INTEGER NOT NULL DEFAULT 0,
-                     elapsed_ms INTEGER NOT NULL DEFAULT 0,
                      error TEXT,
-                     details TEXT
+                     details TEXT NOT NULL
                  );
                  CREATE INDEX IF NOT EXISTS idx_history_created_at ON history(created_at DESC);
                  CREATE INDEX IF NOT EXISTS idx_history_type ON history(type);
                  CREATE INDEX IF NOT EXISTS idx_history_status ON history(status);
-                 CREATE INDEX IF NOT EXISTS idx_history_format ON history(format);
-                 PRAGMA user_version = 1;
-                 COMMIT;",
-            )
-            .map_err(|e| ArchiveError::Other(anyhow::anyhow!(e)))?;
+                 CREATE INDEX IF NOT EXISTS idx_history_format ON history(format);",
+            )?;
+            tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+            tx.commit()?;
         }
         Ok(Self { conn })
     }
 
-    /// Mark any operation left in an active state by a previous abrupt exit.
-    /// Does not touch files on disk.
+    /// Clôt les opérations restées actives après un arrêt brutal.
     pub fn mark_interrupted(&self) -> ArchiveResult<usize> {
-        let count = self
-            .conn
+        self.conn
             .execute(
-                "UPDATE history SET status = 'error', error = 'Opération interrompue par la fermeture de l''application'
-                 WHERE status IN ('pending','analyzing','processing','verifying','publishing','cancel_requested')",
+                "UPDATE history SET status = 'error',
+                     error = 'Opération interrompue par la fermeture de l''application.'
+                 WHERE status NOT IN ('completed', 'cancelled', 'error')",
                 [],
             )
-            .map_err(|e| ArchiveError::Other(anyhow::anyhow!(e)))?;
-        Ok(count)
+            .map_err(storage_error)
     }
 
     pub fn get_settings(&self) -> ArchiveResult<Option<Value>> {
@@ -89,297 +114,169 @@ impl Storage {
             .conn
             .query_row("SELECT value FROM settings WHERE key = 'app'", [], |row| row.get(0))
             .optional()
-            .map_err(|e| ArchiveError::Other(anyhow::anyhow!(e)))?;
-        match raw {
-            Some(s) => Ok(Some(
-                serde_json::from_str(&s).map_err(ArchiveError::Serialization)?,
-            )),
-            None => Ok(None),
-        }
+            .map_err(storage_error)?;
+        raw.map(|s| serde_json::from_str(&s).map_err(storage_error)).transpose()
     }
 
     pub fn save_settings(&self, settings: &Value) -> ArchiveResult<()> {
-        let json = serde_json::to_string(settings).map_err(ArchiveError::Serialization)?;
-        let now = chrono::Utc::now().to_rfc3339();
         self.conn
             .execute(
                 "INSERT INTO settings (key, value, updated_at) VALUES ('app', ?1, ?2)
                  ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-                params![json, now],
+                params![settings.to_string(), now()],
             )
-            .map_err(|e| ArchiveError::Other(anyhow::anyhow!(e)))?;
-        Ok(())
+            .map(drop)
+            .map_err(storage_error)
     }
 
-    pub fn add_history(&self, entry: &Value) -> ArchiveResult<()> {
-        let get_str = |key: &str| -> String {
-            entry
-                .get(key)
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string()
+    pub fn save_history(&self, entry: &Value) -> ArchiveResult<()> {
+        let mut entry = entry.clone();
+        strip_secrets(&mut entry);
+        let text = |key: &str| entry.get(key).and_then(Value::as_str);
+        let (Some(id), Some(kind), Some(status)) = (text("id"), text("type"), text("status")) else {
+            return Err(ArchiveError::new(
+                ErrorCode::ProtocolError,
+                "Entrée d'historique incomplète.",
+            ));
         };
-        let get_u64 = |key: &str| -> u64 { entry.get(key).and_then(|v| v.as_u64()).unwrap_or(0) };
-        let now = chrono::Utc::now().to_rfc3339();
+        let created = text("date").map_or_else(now, str::to_string);
         self.conn
             .execute(
-                "INSERT INTO history (id, created_at, type, status, format, source, destination,
-                    original_bytes, final_bytes, elapsed_ms, error, details)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+                "INSERT INTO history (id, created_at, type, status, format, error, details)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
                  ON CONFLICT(id) DO UPDATE SET
-                    status = excluded.status,
-                    original_bytes = excluded.original_bytes,
-                    final_bytes = excluded.final_bytes,
-                    elapsed_ms = excluded.elapsed_ms,
-                    error = excluded.error,
-                    details = excluded.details",
-                params![
-                    get_str("id"),
-                    if get_str("createdAt").is_empty() { now } else { get_str("createdAt") },
-                    get_str("type"),
-                    get_str("status"),
-                    get_str("format"),
-                    get_str("source"),
-                    get_str("destination"),
-                    get_u64("originalBytes") as i64,
-                    get_u64("finalBytes") as i64,
-                    get_u64("elapsedMs") as i64,
-                    if get_str("error").is_empty() { None } else { Some(get_str("error")) },
-                    Some(entry.to_string()),
-                ],
+                    status = excluded.status, format = excluded.format,
+                    error = excluded.error, details = excluded.details",
+                params![id, created, kind, status, text("format"), text("errorMessage"), entry.to_string()],
             )
-            .map_err(|e| ArchiveError::Other(anyhow::anyhow!(e)))?;
-        Ok(())
+            .map(drop)
+            .map_err(storage_error)
     }
 
     pub fn list_history(&self) -> ArchiveResult<Vec<Value>> {
-        let mut stmt = self
+        let mut statement = self
             .conn
-            .prepare(
-                "SELECT id, created_at, type, status, format, source, destination,
-                        original_bytes, final_bytes, elapsed_ms, error, details
-                 FROM history ORDER BY created_at DESC LIMIT 2000",
-            )
-            .map_err(|e| ArchiveError::Other(anyhow::anyhow!(e)))?;
-        let rows = stmt
-            .query_map([], |row| {
-                Ok(serde_json::json!({
-                    "id": row.get::<_, String>(0)?,
-                    "createdAt": row.get::<_, String>(1)?,
-                    "type": row.get::<_, String>(2)?,
-                    "status": row.get::<_, String>(3)?,
-                    "format": row.get::<_, Option<String>>(4)?,
-                    "source": row.get::<_, Option<String>>(5)?,
-                    "destination": row.get::<_, Option<String>>(6)?,
-                    "originalBytes": row.get::<_, i64>(7)?.max(0) as u64,
-                    "finalBytes": row.get::<_, i64>(8)?.max(0) as u64,
-                    "elapsedMs": row.get::<_, i64>(9)?.max(0) as u64,
-                    "error": row.get::<_, Option<String>>(10)?,
-                }))
+            .prepare("SELECT status, error, details FROM history ORDER BY created_at DESC, rowid DESC LIMIT ?1")
+            .map_err(storage_error)?;
+        let rows = statement
+            .query_map([HISTORY_LIMIT], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, Option<String>>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
             })
-            .map_err(|e| ArchiveError::Other(anyhow::anyhow!(e)))?;
-        let mut out = Vec::new();
+            .map_err(storage_error)?;
+        let mut entries = Vec::new();
         for row in rows {
-            out.push(row.map_err(|e| ArchiveError::Other(anyhow::anyhow!(e)))?);
-        }
-        Ok(out)
-    }
-
-    pub fn delete_history(&self, id: &str) -> ArchiveResult<()> {
-        self.conn
-            .execute("DELETE FROM history WHERE id = ?1", params![id])
-            .map_err(|e| ArchiveError::Other(anyhow::anyhow!(e)))?;
-        Ok(())
-    }
-
-    pub fn clear_history(&self) -> ArchiveResult<()> {
-        self.conn
-            .execute("DELETE FROM history", [])
-            .map_err(|e| ArchiveError::Other(anyhow::anyhow!(e)))?;
-        Ok(())
-    }
-}
-
-fn is_uuid(s: &str) -> bool {
-    Uuid::parse_str(s).is_ok()
-}
-
-/// Clean up only temporary artifacts created by Project Archive itself.
-///
-/// Accepted locations, strictly inside `app_temp_dir`:
-///   - `jobs/<uuid>/...` (per-job isolation directories)
-///   - `<uuid>.partial` or `.<uuid>.partial` (staging files)
-///   - files whose name starts with `project-archive-` and ends with `.tmp`
-/// Symlinks are never followed and are reported as skipped.
-pub fn cleanup_app_temp(app_temp_dir: &Path) -> ArchiveResult<CleanupReport> {
-    let mut report = CleanupReport::default();
-    if !app_temp_dir.exists() {
-        return Ok(report);
-    }
-    let root = fs::canonicalize(app_temp_dir).map_err(ArchiveError::Io)?;
-    let jobs_dir = root.join("jobs");
-
-    let mut candidates: Vec<std::path::PathBuf> = Vec::new();
-    if jobs_dir.is_dir() {
-        for entry in fs::read_dir(&jobs_dir).map_err(ArchiveError::Io)? {
-            let entry = entry.map_err(ArchiveError::Io)?;
-            let name = entry.file_name().to_string_lossy().to_string();
-            let meta = fs::symlink_metadata(entry.path()).map_err(ArchiveError::Io)?;
-            if meta.file_type().is_symlink() {
-                report.skipped.push(name);
-                continue;
-            }
-            if is_uuid(&name) {
-                candidates.push(entry.path());
-            } else {
-                report.skipped.push(name);
-            }
-        }
-    }
-
-    for entry in fs::read_dir(&root).map_err(ArchiveError::Io)? {
-        let entry = entry.map_err(ArchiveError::Io)?;
-        let name = entry.file_name().to_string_lossy().to_string();
-        let meta = fs::symlink_metadata(entry.path()).map_err(ArchiveError::Io)?;
-        if meta.file_type().is_symlink() {
-            continue;
-        }
-        let stem = name.trim_start_matches('.').trim_end_matches(".partial");
-        let owned = (name.ends_with(".partial") && is_uuid(stem))
-            || (name.starts_with("project-archive-") && name.ends_with(".tmp"));
-        if owned && meta.is_file() {
-            candidates.push(entry.path());
-        }
-    }
-
-    for path in candidates {
-        // Re-validate containment right before removal; never follow symlinks.
-        let Ok(canon) = fs::canonicalize(&path) else {
-            report.skipped.push(path.display().to_string());
-            continue;
-        };
-        if !canon.starts_with(&root) {
-            report.skipped.push(path.display().to_string());
-            continue;
-        }
-        match safe_remove(&path, &root, &mut report) {
-            Ok(bytes) => {
-                report.deleted_count += 1;
-                report.freed_bytes += bytes;
-            }
-            Err(_) => report.skipped.push(path.display().to_string()),
-        }
-    }
-    Ok(report)
-}
-
-fn safe_remove(path: &Path, root: &Path, report: &mut CleanupReport) -> ArchiveResult<u64> {
-    let meta = fs::symlink_metadata(path).map_err(ArchiveError::Io)?;
-    if meta.file_type().is_symlink() {
-        report.skipped.push(path.display().to_string());
-        return Ok(0);
-    }
-    if meta.is_file() {
-        let size = meta.len();
-        fs::remove_file(path).map_err(ArchiveError::Io)?;
-        return Ok(size);
-    }
-    if meta.is_dir() {
-        let mut freed = 0u64;
-        for child in fs::read_dir(path).map_err(ArchiveError::Io)? {
-            let child = child.map_err(ArchiveError::Io)?;
-            let child_meta = fs::symlink_metadata(child.path()).map_err(ArchiveError::Io)?;
-            if child_meta.file_type().is_symlink() {
-                report.skipped.push(child.path().display().to_string());
-                continue;
-            }
-            let Ok(canon) = fs::canonicalize(child.path()) else {
-                report.skipped.push(child.path().display().to_string());
+            let (status, error, details) = row.map_err(storage_error)?;
+            // Les colonnes font foi : elles reflètent la récupération au démarrage.
+            let Ok(Value::Object(mut entry)) = serde_json::from_str(&details) else {
                 continue;
             };
-            if !canon.starts_with(root) {
-                report.skipped.push(child.path().display().to_string());
-                continue;
+            entry.insert("status".into(), status.into());
+            if let Some(error) = error {
+                entry.insert("errorMessage".into(), error.into());
             }
-            freed += safe_remove(&child.path(), root, report)?;
+            entries.push(Value::Object(entry));
         }
-        fs::remove_dir(path).map_err(ArchiveError::Io)?;
-        return Ok(freed);
+        Ok(entries)
     }
-    Ok(0)
+
+    pub fn delete_history(&self, id: &str) -> ArchiveResult<usize> {
+        self.conn
+            .execute("DELETE FROM history WHERE id = ?1", params![id])
+            .map_err(storage_error)
+    }
+
+    /// Vide l'historique des opérations terminées. Aucun fichier n'est touché.
+    pub fn clear_history(&self) -> ArchiveResult<usize> {
+        self.conn
+            .execute(
+                "DELETE FROM history WHERE status IN ('completed', 'cancelled', 'error')",
+                [],
+            )
+            .map_err(storage_error)
+    }
+}
+
+/// Dernière barrière : aucun champ de mot de passe n'atteint la base.
+fn strip_secrets(value: &mut Value) {
+    match value {
+        Value::Object(map) => {
+            map.retain(|key, _| !key.to_ascii_lowercase().contains("password"));
+            map.values_mut().for_each(strip_secrets);
+        }
+        Value::Array(items) => items.iter_mut().for_each(strip_secrets),
+        _ => {}
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Write;
-    use tempfile::tempdir;
+    use serde_json::json;
 
-    #[test]
-    fn settings_and_history_persist() {
-        let dir = tempdir().unwrap();
-        let db = dir.path().join("data").join("app.sqlite");
-        {
-            let storage = Storage::open(&db).unwrap();
-            assert!(storage.get_settings().unwrap().is_none());
-            storage
-                .save_settings(&serde_json::json!({ "language": "fr", "maxConcurrentJobs": 20 }))
-                .unwrap();
-            storage
-                .add_history(&serde_json::json!({
-                    "id": "job-1",
-                    "createdAt": "2026-01-01T00:00:00Z",
-                    "type": "compress",
-                    "status": "processing",
-                    "source": "/tmp/a",
-                    "destination": "/tmp/b.zip",
-                    "originalBytes": 1234,
-                }))
-                .unwrap();
-        }
-        let storage = Storage::open(&db).unwrap();
-        assert_eq!(
-            storage.get_settings().unwrap().unwrap()["maxConcurrentJobs"],
-            20
-        );
-        let history = storage.list_history().unwrap();
-        assert_eq!(history.len(), 1);
-        assert_eq!(history[0]["id"], "job-1");
-        assert_eq!(history[0]["originalBytes"], 1234);
-        assert_eq!(storage.mark_interrupted().unwrap(), 1);
-        assert_eq!(storage.list_history().unwrap()[0]["status"], "error");
-        storage.delete_history("job-1").unwrap();
-        assert!(storage.list_history().unwrap().is_empty());
+    fn entry(id: &str, status: &str) -> Value {
+        json!({ "id": id, "date": format!("2026-01-01T00:00:0{}Z", id.len()), "type": "compress",
+                "status": status, "format": "zip", "originalBytes": 1234, "outputPath": "/tmp/é.zip" })
     }
 
     #[test]
-    fn cleanup_only_removes_app_owned_temp() {
-        let dir = tempdir().unwrap();
-        let tmp = dir.path().join("tmp");
-        let jobs = tmp.join("jobs");
-        let owned_job = jobs.join(Uuid::new_v4().to_string());
-        fs::create_dir_all(&owned_job).unwrap();
-        let owned_file = owned_job.join("staging.bin");
-        fs::File::create(&owned_file)
-            .unwrap()
-            .write_all(b"0123456789")
-            .unwrap();
-        let partial = tmp.join(format!(".{}.partial", Uuid::new_v4()));
-        fs::File::create(&partial)
-            .unwrap()
-            .write_all(b"abc")
-            .unwrap();
-        let foreign = tmp.join("user-photos.txt");
-        fs::File::create(&foreign)
-            .unwrap()
-            .write_all(b"keep")
-            .unwrap();
+    fn data_survives_a_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("data/app.sqlite");
+        {
+            let storage = Storage::open(&db).unwrap();
+            assert!(storage.get_settings().unwrap().is_none());
+            storage.save_settings(&json!({ "maxConcurrentJobs": 2 })).unwrap();
+            storage.save_history(&entry("a", "completed")).unwrap();
+            storage.save_history(&entry("bb", "processing")).unwrap();
+        }
+        let storage = Storage::open(&db).unwrap();
+        assert_eq!(storage.get_settings().unwrap().unwrap()["maxConcurrentJobs"], 2);
+        assert_eq!(storage.mark_interrupted().unwrap(), 1);
+        let history = storage.list_history().unwrap();
+        assert_eq!(history[0]["id"], "bb");
+        assert_eq!(history[0]["status"], "error");
+        assert!(history[0]["errorMessage"].as_str().unwrap().contains("interrompue"));
+        assert_eq!(history[1]["status"], "completed");
+        assert_eq!(history[1]["outputPath"], "/tmp/é.zip");
+    }
 
-        let report = cleanup_app_temp(&tmp).unwrap();
-        assert_eq!(report.deleted_count, 2);
-        assert_eq!(report.freed_bytes, 13);
-        assert!(!owned_job.exists());
-        assert!(!partial.exists());
-        assert!(foreign.exists());
+    #[test]
+    fn deletion_is_targeted_and_clear_keeps_active_jobs() {
+        let dir = tempfile::tempdir().unwrap();
+        let storage = Storage::open(&dir.path().join("a.sqlite")).unwrap();
+        for (id, status) in [("a", "completed"), ("bb", "error"), ("ccc", "processing")] {
+            storage.save_history(&entry(id, status)).unwrap();
+        }
+        assert_eq!(storage.delete_history("a").unwrap(), 1);
+        assert_eq!(storage.delete_history("' OR 1=1 --").unwrap(), 0);
+        assert_eq!(storage.clear_history().unwrap(), 1);
+        assert_eq!(storage.list_history().unwrap()[0]["id"], "ccc");
+    }
+
+    #[test]
+    fn passwords_never_reach_the_database() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("a.sqlite");
+        let storage = Storage::open(&db).unwrap();
+        let mut value = entry("a", "completed");
+        value["password"] = "hunter2".into();
+        value["request"] = json!({ "archivePassword": "hunter2", "list": [{ "PASSWORD": "hunter2" }] });
+        storage.save_history(&value).unwrap();
+        assert!(!storage.list_history().unwrap()[0].to_string().contains("hunter2"));
+    }
+
+    #[test]
+    fn corrupt_database_is_set_aside() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("a.sqlite");
+        fs::write(&db, vec![b'x'; 5000]).unwrap();
+        let storage = Storage::open(&db).unwrap();
+        assert!(storage.list_history().unwrap().is_empty());
+        let kept = fs::read_dir(dir.path()).unwrap().flatten().any(|f| f.file_name().to_string_lossy().contains("corrupt-"));
+        assert!(kept);
     }
 }
