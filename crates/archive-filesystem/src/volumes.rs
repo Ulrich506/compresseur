@@ -265,6 +265,8 @@ mod tests {
         reader.read_to_end(&mut read).unwrap();
         assert_eq!(read, expected[2497..]);
 
+        // Windows ne retire vraiment un fichier qu'une fois fermé.
+        drop((writer, reader));
         fs::remove_file(dir.path().join("a.7z.002")).unwrap();
         let err = VolumeReader::open(&dir.path().join("a.7z.001")).err().unwrap();
         assert_eq!(err.code, ErrorCode::VolumeMissing);

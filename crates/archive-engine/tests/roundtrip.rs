@@ -3,6 +3,7 @@
 mod common;
 
 use std::fs;
+#[cfg(unix)]
 use std::process::Command;
 use std::sync::atomic::Ordering;
 
@@ -229,6 +230,7 @@ fn cancellation_leaves_nothing_behind() {
     }
 }
 
+#[cfg(unix)]
 fn tool(name: &str) -> bool {
     let found = Command::new(name).arg("--help").output().is_ok();
     if !found {
@@ -237,6 +239,7 @@ fn tool(name: &str) -> bool {
     found
 }
 
+#[cfg(unix)]
 fn sh(dir: &std::path::Path, program: &str, args: &[&str]) {
     let output = Command::new(program).current_dir(dir).args(args).output().unwrap();
     assert!(
@@ -346,9 +349,13 @@ fn archives_from_common_tools_are_read() {
 fn rar_archives_are_read_only_but_really_read() {
     let bench = Bench::new();
     let fixture = |name: &str| {
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures/rar")
-            .join(name)
+        // Un chemin compilé sous Linux n'a pas de lecteur lorsque le test tourne sous Wine.
+        std::path::absolute(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/rar")
+                .join(name),
+        )
+        .unwrap()
     };
     let info = bench.inspect(&fixture("version.rar")).unwrap();
     assert_eq!(info.format, ArchiveFormat::Rar);

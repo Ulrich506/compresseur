@@ -138,6 +138,7 @@ pub fn extract(request: &ExtractionRequest, ctx: &JobContext<'_>) -> ArchiveResu
 }
 
 fn create_staging(path: &Path) -> ArchiveResult<()> {
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]
     {

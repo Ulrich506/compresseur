@@ -1,7 +1,7 @@
 // Compilation croisée Linux → Windows (x86_64-pc-windows-gnu).
 // `node scripts/windows-cross.mjs` lance la suite Rust compilée pour Windows, sous Wine.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -34,10 +34,22 @@ export function windowsCrossEnv() {
   const flags = ['-std=c++14', '-O2', '-DRARDLL', '-DRAR_SMP', `-I${include}`];
   execFileSync('x86_64-w64-mingw32-g++', [...flags, '-w', '-c', path.join(unrar, 'isnt.cpp'), '-o', object], { env, stdio: 'inherit' });
 
+  // Dans une bibliothèque, l'objet n'est lié qu'aux programmes qui en ont besoin.
+  const library = path.join(work, 'libisnt.a');
+  rmSync(library, { force: true });
+  execFileSync('x86_64-w64-mingw32-ar', ['rcs', library, object], { env, stdio: 'inherit' });
+
+  // unrar_sys demande pthread sans préciser « statique » : la version statique
+  // est placée seule dans un dossier consulté en premier.
+  const libraries = path.join(work, 'lib');
+  mkdirSync(libraries, { recursive: true });
+  const pthread = execFileSync('x86_64-w64-mingw32-gcc', ['-print-file-name=libpthread.a'], { env, encoding: 'utf8' }).trim();
+  copyFileSync(pthread, path.join(libraries, 'libpthread.a'));
+
   env.CXXFLAGS_x86_64_pc_windows_gnu = `-I${include}`;
   // Un seul exécutable, sans DLL du compilateur à distribuer à côté.
-  const link = ['-static', object, '-lpowrprof', '-lshell32', '-lshlwapi', '-lole32', '-loleaut32', '-lwbemuuid', '-luuid'];
-  env.CARGO_ENCODED_RUSTFLAGS = ['-Ctarget-feature=+crt-static', ...link.map((arg) => `-Clink-arg=${arg}`)].join('\x1f');
+  const link = ['-static', library, '-lpowrprof', '-lshell32', '-lshlwapi', '-lole32', '-loleaut32', '-lwbemuuid', '-luuid', '-lstdc++', '-lkernel32', '-ladvapi32'];
+  env.CARGO_ENCODED_RUSTFLAGS = ['-Ctarget-feature=+crt-static', `-Lnative=${libraries}`, ...link.map((arg) => `-Clink-arg=${arg}`)].join('\x1f');
   return env;
 }
 

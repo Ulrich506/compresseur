@@ -150,7 +150,8 @@ pub fn snapshot(root: &Path) -> BTreeMap<String, String> {
             } else {
                 format!("link {}", fs::read_link(&path).unwrap().display())
             };
-            out.insert(path.strip_prefix(root).unwrap().to_string_lossy().into_owned(), text);
+            let key = path.strip_prefix(root).unwrap().to_string_lossy();
+            out.insert(key.replace(std::path::MAIN_SEPARATOR, "/"), text);
             if meta.is_dir() {
                 walk(root, &path, out);
             }
@@ -229,7 +230,8 @@ pub fn sample_project(src: &Path) -> PathBuf {
         .unwrap()
         .set_modified(old)
         .unwrap();
-    fs::File::open(root.join("vide")).unwrap().set_modified(old).unwrap();
+    // Windows n'ouvre pas un dossier comme un fichier.
+    filetime::set_file_mtime(root.join("vide"), old.into()).unwrap();
     root
 }
 

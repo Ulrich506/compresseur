@@ -230,9 +230,20 @@ fn duplicate_entries_are_refused() {
 fn case_collisions_and_reserved_names_are_announced() {
     let bench = Bench::new();
     let archive = bench.src.join("a.zip");
+    zip_with(&archive, &[("Lisez.txt", b"1"), ("lisez.txt", b"2")]);
+    assert!(bench.inspect(&archive).unwrap().warnings[0].contains("casse"));
     zip_with(&archive, &[("Lisez.txt", b"1"), ("lisez.txt", b"2"), ("nul.txt", b"3")]);
-    let warnings = bench.inspect(&archive).unwrap().warnings;
-    assert!(warnings.iter().any(|w| w.contains("casse")) && warnings.iter().any(|w| w.contains("Windows")));
+    #[cfg(windows)]
+    {
+        // Les deux premiers fichiers n'en feraient qu'un sur ce système.
+        assert_eq!(refused(&bench, &archive).code, ErrorCode::DuplicateEntry);
+        // « nul.txt » désigne un périphérique : l'archive est refusée.
+        zip_with(&archive, &[("nul.txt", b"3")]);
+        assert_eq!(bench.inspect(&archive).unwrap_err().code, ErrorCode::UnsafePath);
+        assert_eq!(refused(&bench, &archive).code, ErrorCode::UnsafePath);
+    }
+    #[cfg(not(windows))]
+    assert!(bench.inspect(&archive).unwrap().warnings.iter().any(|w| w.contains("Windows")));
     #[cfg(target_os = "linux")]
     {
         let out = bench.dst.join("o");
