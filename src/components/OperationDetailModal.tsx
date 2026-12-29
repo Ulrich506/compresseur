@@ -4,19 +4,24 @@
  */
 
 import { FolderOpen, RotateCcw, X } from 'lucide-react';
-import { OperationJob } from '../types/archive';
+import type { OperationJob } from '../../shared/contracts';
+import { conflictLabel, levelLabel } from '../data/formats';
+import { useDialog } from '../hooks/useDialog';
 import {
+  computeCompressionDelta,
   formatBytes,
   formatDateTime,
   formatDuration,
   getJobStatusLabel,
+  getVerificationLabel,
 } from '../utils/formatters';
+import { CopyablePath } from './CopyablePath';
 import { StatusLabel } from './StatusLabel';
 
 interface OperationDetailModalProps {
   job: OperationJob | null;
   onClose: () => void;
-  onOpenFolder: (path: string) => void;
+  onOpenFolder: (job: OperationJob) => void;
   onRetry: (id: string) => void;
 }
 
@@ -26,6 +31,7 @@ export function OperationDetailModal({
   onOpenFolder,
   onRetry,
 }: OperationDetailModalProps) {
+  const dialogRef = useDialog<HTMLDivElement>(job !== null, onClose);
   if (!job) return null;
 
   return (
@@ -37,6 +43,7 @@ export function OperationDetailModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className="w-full max-w-[580px] rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] shadow-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
@@ -50,6 +57,8 @@ export function OperationDetailModal({
             </h2>
             <p className="mt-0.5 text-[12px] text-slate-500 dark:text-[#768396]">
               {job.type === 'compress' ? 'Compression' : 'Extraction'} · {job.format.toUpperCase()}
+              {job.level && ` · ${levelLabel(job.level)}`}
+              {job.encrypted && ' · Chiffrée'}
             </p>
           </div>
           <button
@@ -65,24 +74,6 @@ export function OperationDetailModal({
         <div className="p-5 space-y-5 max-h-[72vh] overflow-y-auto">
           <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-[#1F2733]">
             <StatusLabel status={job.status} />
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-[#1F2733]">
-            <StatusLabel status={job.status} />
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-[13px] tabular-nums text-slate-700 dark:text-[#C5CFDC]">
-                {job.progress}% · {formatDuration(job.elapsedMs)}
-              </span>
-              {job.currentStage && (
-                <span className="text-[11px] text-slate-500 dark:text-[#768396]">
-                  {job.currentStage}
-                </span>
-              )}
-              {job.currentItem && (
-                <span className="text-[11px] text-slate-500 dark:text-[#768396]">
-                  · {job.currentItem}
-                </span>
-              )}
-            </div>
-            </div>
             <span className="font-mono text-[13px] tabular-nums text-slate-700 dark:text-[#C5CFDC]">
               {job.progress}% · {formatDuration(job.elapsedMs)}
             </span>
@@ -92,14 +83,20 @@ export function OperationDetailModal({
             <div>
               <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Volume source</dt>
               <dd className="mt-0.5 font-mono tabular-nums text-slate-900 dark:text-[#E6ECF2]">
-                {formatBytes(job.totalBytes)}
+                {job.originalBytes === undefined && job.totalBytes === null
+                  ? 'Inconnu'
+                  : formatBytes(job.originalBytes ?? job.totalBytes ?? 0)}
               </dd>
             </div>
             <div>
               <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Volume final</dt>
               <dd className="mt-0.5 font-mono tabular-nums text-slate-900 dark:text-[#E6ECF2]">
-                {job.status === 'completed' && job.finalBytes
-                  ? formatBytes(job.finalBytes)
+                {job.status === 'completed' && job.finalBytes !== undefined
+                  ? `${formatBytes(job.finalBytes)}${
+                      job.type === 'compress'
+                        ? ` (${computeCompressionDelta(job.originalBytes ?? 0, job.finalBytes)})`
+                        : ''
+                    }${(job.volumeCount ?? 1) > 1 ? ` · ${job.volumeCount} volumes` : ''}`
                   : 'Non publié'}
               </dd>
             </div>
@@ -116,29 +113,88 @@ export function OperationDetailModal({
                 {formatDateTime(job.createdAt)}
               </dd>
             </div>
-            <div className="sm:col-span-2">
-              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">
-                Chemin de sortie
-              </dt>
-              <dd className="mt-0.5 font-mono text-[12.5px] text-slate-800 dark:text-[#C5CFDC] break-all">
-                {job.outputPath}
+            <div>
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Terminé le</dt>
+              <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
+                {job.completedAt ? formatDateTime(job.completedAt) : '—'}
               </dd>
             </div>
+            <div>
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Vérification</dt>
+              <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
+                {getVerificationLabel(job.verification, job.status)}
+              </dd>
+            </div>
+            {job.conflictPolicy && (
+              <div className="sm:col-span-2">
+                <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Conflits de nom</dt>
+                <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
+                  {conflictLabel(job.conflictPolicy)}
+                  {job.status === 'completed' &&
+                    ` · ${job.renamedCount ?? 0} renommé(s), ${job.skippedCount ?? 0} ignoré(s), ${
+                      job.overwrittenCount ?? 0
+                    } remplacé(s)`}
+                </dd>
+              </div>
+            )}
             <div className="sm:col-span-2">
-              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">
-                Répertoire temporaire dédié
-              </dt>
-              <dd className="mt-0.5 font-mono text-[12.5px] text-slate-700 dark:text-[#9BA7B8] break-all">
-                {job.tempDirectory}
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Destination</dt>
+              <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
+                <CopyablePath path={job.status === 'completed' ? job.outputPath : job.destinationPath} />
+              </dd>
+            </div>
+            {job.tempDirectory && (
+              <div className="sm:col-span-2">
+                <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">
+                  Répertoire temporaire dédié
+                </dt>
+                <dd className="mt-0.5">
+                  <CopyablePath path={job.tempDirectory} />
+                </dd>
+              </div>
+            )}
+            <div className="sm:col-span-2">
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Identifiant de tâche</dt>
+              <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
+                <CopyablePath path={job.id} />
               </dd>
             </div>
           </dl>
 
-          {job.errorMessage && (
+          {job.error && (
             <div className="rounded-md border border-red-200 dark:border-red-900/50 bg-red-50/70 dark:bg-red-950/30 p-3 text-[12.5px] text-red-700 dark:text-red-400">
-              {job.errorMessage}
+              <p>{job.error.message}</p>
+              {job.error.details && (
+                <p className="mt-1 font-mono text-[11.5px] break-words opacity-80">
+                  {job.error.code} · {job.error.details}
+                </p>
+              )}
             </div>
           )}
+
+          {job.warnings.length > 0 && (
+            <div className="rounded-md border border-amber-300/70 dark:border-amber-500/40 bg-amber-50/70 dark:bg-amber-500/10 p-3 text-[12.5px] text-amber-900 dark:text-amber-200">
+              <h3 className="font-semibold">Avertissements</h3>
+              <ul className="mt-1 list-disc pl-4 space-y-0.5 break-words">
+                {job.warnings.map((warning, i) => (
+                  <li key={i}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div>
+            <h3 className="text-[12px] font-medium text-slate-500 dark:text-[#768396] mb-1.5">
+              Source(s) · {job.sourcePaths.length}
+            </h3>
+            <ul className="space-y-1 max-h-32 overflow-y-auto">
+              {job.sourcePaths.map((source) => (
+                <li key={source}>
+                  <CopyablePath path={source} />
+                </li>
+              ))}
+            </ul>
+          </div>
 
           <div>
             <h3 className="text-[12.5px] font-semibold text-slate-800 dark:text-[#E6ECF2] mb-2.5">
@@ -163,7 +219,7 @@ export function OperationDetailModal({
         </div>
 
         <div className="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-slate-200 dark:border-[#232B38] bg-slate-50/60 dark:bg-[#10151C]">
-          {job.status === 'error' && job.retryable && (
+          {job.error?.retryable && (
             <button
               type="button"
               onClick={() => {
@@ -176,14 +232,16 @@ export function OperationDetailModal({
               <span>Recommencer</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => onOpenFolder(job.destinationPath)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-200 dark:border-[#2C3545] bg-white dark:bg-[#141921] text-[13px] font-medium text-slate-800 dark:text-[#E6ECF2] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer"
-          >
-            <FolderOpen className="w-3.5 h-3.5" />
-            <span>Ouvrir le dossier</span>
-          </button>
+          {job.status === 'completed' && (
+            <button
+              type="button"
+              onClick={() => onOpenFolder(job)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-200 dark:border-[#2C3545] bg-white dark:bg-[#141921] text-[13px] font-medium text-slate-800 dark:text-[#E6ECF2] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer"
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>Ouvrir le dossier</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}

@@ -4,16 +4,17 @@
  */
 
 import { Moon, RotateCcw, Sun, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { CopyablePath } from '../components/CopyablePath';
 import { DestinationPicker } from '../components/DestinationPicker';
-import { COMPRESSION_LEVELS, FORMAT_DEFINITIONS } from '../data/demoData';
+import { COMPRESSION_LEVELS, FORMAT_DEFINITIONS } from '../data/formats';
 import { useArchive } from '../hooks/useArchive';
 import {
-  AfterOperationBehavior,
-  AppLanguage,
-  ArchiveFormat,
-  CompressionLevel,
-} from '../types/archive';
+  CONCURRENCY_CHOICES,
+  type AppInfo,
+  type AppSettings,
+  type SecurityLimits,
+} from '../../shared/contracts';
 
 interface SettingRowProps {
   title: string;
@@ -62,14 +63,83 @@ function ToggleSwitch({ checked, onChange, label }: ToggleSwitchProps) {
   );
 }
 
+const GIO = 1024 ** 3;
+
+const LIMIT_FIELDS: Array<{ key: keyof SecurityLimits; label: string; unit: string; factor: number; min: number; max: number }> = [
+  { key: 'maxEntries', label: 'Nombre d’éléments', unit: 'éléments', factor: 1, min: 1, max: 10_000_000 },
+  { key: 'maxTotalBytes', label: 'Volume décompressé', unit: 'Go', factor: GIO, min: 1, max: 65_536 },
+  { key: 'maxRatio', label: 'Taux de compression', unit: 'pour 1', factor: 1, min: 10, max: 1_000_000 },
+  { key: 'maxDurationSeconds', label: 'Durée', unit: 'heures', factor: 3600, min: 1, max: 720 },
+];
+
+interface LimitFieldProps {
+  field: (typeof LIMIT_FIELDS)[number];
+  value: number;
+  onCommit: (value: number) => void;
+}
+
+/** Saisie validée à la sortie du champ ; hors bornes, l'ancienne valeur est rétablie. */
+function LimitField({ field, value, onCommit }: LimitFieldProps) {
+  const shown = String(Math.round(value / field.factor));
+  const [draft, setDraft] = useState(shown);
+  useEffect(() => setDraft(shown), [shown]);
+  const commit = () => {
+    const next = Number(draft);
+    if (Number.isInteger(next) && next >= field.min && next <= field.max) {
+      if (draft !== shown) onCommit(next * field.factor);
+    } else {
+      setDraft(shown);
+    }
+  };
+  return (
+    <label className="block text-[12px] text-slate-500 dark:text-[#768396]">
+      {field.label}
+      <span className="mt-1 flex items-center rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] focus-within:border-blue-500">
+        <input
+          type="number"
+          min={field.min}
+          max={field.max}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => e.key === 'Enter' && commit()}
+          className="w-full min-w-0 bg-transparent px-3 py-1.5 text-[13px] font-mono tabular-nums text-slate-900 dark:text-[#E6ECF2] focus:outline-none"
+        />
+        <span className="px-2.5 whitespace-nowrap">{field.unit}</span>
+      </span>
+    </label>
+  );
+}
+
+/** Diagnostic copiable : versions et état du moteur, sans aucun chemin. */
+function diagnosticText(info: AppInfo): string {
+  return [
+    `Project Archive ${info.version}`,
+    `Moteur : ${info.engineVersion ?? `indisponible (${info.engineError})`}`,
+    `Electron ${info.electron} · Chromium ${info.chromium}`,
+    `Système : ${info.platform} ${info.arch}`,
+    `Formats : ${Object.keys(info.formats).join(', ') || 'aucun'}`,
+  ].join('\n');
+}
+
 export function SettingsPage() {
   const {
     settings,
     updateSettings,
     resetSettings,
     clearHistory,
+    cleanTemporaryFiles,
     history,
+    appInfo,
+    notify,
   } = useArchive();
+
+  const copyDiagnostic = (info: AppInfo) => {
+    navigator.clipboard.writeText(diagnosticText(info)).then(
+      () => notify({ title: 'Diagnostic copié', tone: 'success' }),
+      () => notify({ title: 'Copie impossible', tone: 'error' })
+    );
+  };
 
   const [confirmClearHistory, setConfirmClearHistory] = useState(false);
 
@@ -84,24 +154,18 @@ export function SettingsPage() {
         <div>
           <SettingRow
             title="Langue de l’interface"
-            description="Choisissez la langue préférée de l'interface."
+            description="Tous les libellés et messages sont en français."
             control={
               <select
                 value={settings.language}
-                onChange={(e) => updateSettings('language', e.target.value as AppLanguage)}
+                onChange={() => {}}
                 aria-label="Langue"
                 className="px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[13px] text-slate-900 dark:text-[#E6ECF2] cursor-pointer"
               >
                 <option value="fr">Français</option>
-                <option value="en">English</option>
-                <option value="es">Español</option>
-                <option value="de">Deutsch</option>
-                <option value="it">Italiano</option>
-                <option value="pt">Português</option>
-                <option value="zh">中文 (Mandarin)</option>
-                <option value="ja">日本語</option>
-                <option value="ar">العربية</option>
-                <option value="ru">Русский</option>
+                <option value="en" disabled>
+                  English (à venir)
+                </option>
               </select>
             }
           />
@@ -143,18 +207,19 @@ export function SettingsPage() {
             <DestinationPicker
               label="Dossier de destination par défaut"
               value={settings.defaultDestination}
+              commitOnBlur
               onChange={(val) => updateSettings('defaultDestination', val)}
             />
           </div>
 
           <SettingRow
             title="Comportement après le lancement"
-            description="Choisissez si l’application reste sur l’Accueil ou bascule vers Opérations."
+            description="Restez sur l’Accueil, basculez vers Opérations ou ouvrez le résultat une fois terminé."
             control={
               <select
                 value={settings.afterOperation}
                 onChange={(e) =>
-                  updateSettings('afterOperation', e.target.value as AfterOperationBehavior)
+                  updateSettings('afterOperation', e.target.value as AppSettings['afterOperation'])
                 }
                 aria-label="Comportement après lancement"
                 className="px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[13px] text-slate-900 dark:text-[#E6ECF2] cursor-pointer"
@@ -196,12 +261,12 @@ export function SettingsPage() {
               <select
                 value={settings.defaultFormat}
                 onChange={(e) =>
-                  updateSettings('defaultFormat', e.target.value as ArchiveFormat)
+                  updateSettings('defaultFormat', e.target.value as AppSettings['defaultFormat'])
                 }
                 aria-label="Format par défaut"
                 className="px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[13px] font-mono text-slate-900 dark:text-[#E6ECF2] cursor-pointer"
               >
-                {FORMAT_DEFINITIONS.filter((f) => f.supported).map((f) => (
+                {FORMAT_DEFINITIONS.filter((f) => f.canCreate).map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.label}
                   </option>
@@ -217,7 +282,7 @@ export function SettingsPage() {
               <select
                 value={settings.defaultLevel}
                 onChange={(e) =>
-                  updateSettings('defaultLevel', e.target.value as CompressionLevel)
+                  updateSettings('defaultLevel', e.target.value as AppSettings['defaultLevel'])
                 }
                 aria-label="Niveau de compression par défaut"
                 className="px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[13px] text-slate-900 dark:text-[#E6ECF2] cursor-pointer"
@@ -266,7 +331,7 @@ export function SettingsPage() {
         <div>
           <SettingRow
             title="Opérations simultanées maximales"
-            description="Limite le nombre de tâches exécutées en parallèle (appliquée par le moteur selon support)."
+            description="Les suivantes attendent dans la file. Une valeur élevée augmente l’usage de la mémoire et du processeur."
             control={
               <select
                 value={settings.maxConcurrentJobs}
@@ -276,19 +341,18 @@ export function SettingsPage() {
                 aria-label="Opérations simultanées maximales"
                 className="px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[13px] font-mono tabular-nums text-slate-900 dark:text-[#E6ECF2] cursor-pointer"
               >
-                {[1, 2, 3, 4, 6, 8, 10, 12, 15, 16, 18, 20]
-                  .map((n) => (
-                    <option key={n} value={n}>
-                      {n} opération{n > 1 ? 's' : ''}
-                    </option>
-                  ))}
+                {CONCURRENCY_CHOICES.map((n) => (
+                  <option key={n} value={n}>
+                    {n} opération{n > 1 ? 's' : ''}
+                  </option>
+                ))}
               </select>
             }
           />
 
           <SettingRow
             title="Traitements parallèles (multi-cœurs)"
-            description="Autorise l’usage de plusieurs threads pour les formats compatibles (ex. Zstandard)."
+            description="Autorise plusieurs threads pour TAR.ZST, au prix d’une consommation de mémoire plus élevée."
             control={
               <ToggleSwitch
                 checked={settings.parallelProcessing}
@@ -299,43 +363,55 @@ export function SettingsPage() {
           />
 
           <div className="py-4 border-b border-slate-100 dark:border-[#1F2733] space-y-2">
-            <p className="text-[13.5px] font-medium text-slate-900 dark:text-[#E6ECF2]">
-              Répertoire temporaire dédié
-            </p>
-            <p className="text-[12.5px] text-slate-500 dark:text-[#768396] leading-relaxed">
-              Les fichiers de travail doivent être écrits dans un répertoire temporaire isolé avant
-              publication finale. Les résultats incomplets ne doivent pas être présentés comme terminés.
-            </p>
-            <input
-              type="text"
+            <DestinationPicker
+              label="Répertoire temporaire dédié"
               value={settings.tempDirectoryPath}
-              onChange={(e) => updateSettings('tempDirectoryPath', e.target.value)}
-              aria-label="Chemin du répertoire temporaire"
-              className="w-full px-3 py-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-slate-50/70 dark:bg-[#0D1117] text-[12.5px] font-mono text-slate-800 dark:text-[#C5CFDC] focus:outline-none focus:border-blue-500"
+              onChange={(val) => updateSettings('tempDirectoryPath', val)}
+              commitOnBlur
+              suggestions={false}
             />
+            <p className="text-[12.5px] text-slate-500 dark:text-[#768396] leading-relaxed">
+              Suivi des opérations en cours. Les données partielles restent, sous un nom caché, dans la destination
+              choisie, puis sont publiées après vérification : une archive incomplète n’est jamais présentée comme
+              terminée.
+            </p>
           </div>
 
           <SettingRow
             title="Nettoyer les fichiers temporaires à la fermeture"
             description="Supprime uniquement les artefacts de travail interrompus, jamais les fichiers sources."
             control={
-              <div className="flex items-center gap-2">
-                <ToggleSwitch
-                  checked={settings.autoCleanTempOnExit}
-                  onChange={(val) => updateSettings('autoCleanTempOnExit', val)}
-                  label=""
-                />
-                <button
-                  type="button"
-                  onClick={() => updateSettings('autoCleanTempOnExit', true)}
-                  className="px-2 py-1 rounded text-[11px] font-medium text-slate-500 dark:text-[#768396] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap"
-                  title="Nettoyer maintenant"
-                >
-                  Nettoyer
-                </button>
-              </div>
+              <ToggleSwitch
+                checked={settings.autoCleanTempOnExit}
+                onChange={(val) => updateSettings('autoCleanTempOnExit', val)}
+                label="Nettoyer les fichiers temporaires"
+              />
             }
           />
+
+          <div className="py-4 space-y-3">
+            <div>
+              <p className="text-[13.5px] font-medium text-slate-900 dark:text-[#E6ECF2]">
+                Limites de sécurité à l’ouverture d’une archive
+              </p>
+              <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-[#768396] leading-snug">
+                Une archive qui dépasse l’un de ces seuils est refusée. Ils protègent contre les archives piégées et ne
+                peuvent pas être désactivés.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {LIMIT_FIELDS.map((field) => (
+                <LimitField
+                  key={field.key}
+                  field={field}
+                  value={settings.securityLimits[field.key]}
+                  onCommit={(value) =>
+                    updateSettings('securityLimits', { ...settings.securityLimits, [field.key]: value })
+                  }
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -368,14 +444,15 @@ export function SettingsPage() {
 
           <SettingRow
             title="Nettoyage du cache temporaire"
-            description="Vérifie et purge les fichiers de travail temporaires abandonnés."
+            description="Supprime les fichiers de travail abandonnés que Project Archive reconnaît comme les siens."
             control={
               <button
                 type="button"
-                disabled
-                className="px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#2C3545] bg-white dark:bg-[#0D1117] text-[12.5px] font-medium text-slate-400 dark:text-[#768396] cursor-not-allowed whitespace-nowrap"
+                onClick={cleanTemporaryFiles}
+                className="px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#2C3545] bg-white dark:bg-[#0D1117] text-[12.5px] font-medium text-slate-800 dark:text-[#E6ECF2] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap"
               >
-                </button>
+                Vérifier et nettoyer
+              </button>
             }
           />
 
@@ -416,56 +493,53 @@ export function SettingsPage() {
               )
             }
           />
-        </div>
-      </section>
 
-      {/* Paramètres avancés */}
-      <section className="rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] px-5 py-4">
-        <h2 className="text-[15px] font-semibold text-slate-900 dark:text-[#E6ECF2] pb-2 border-b border-slate-100 dark:border-[#1F2733]">
-          Paramètres avancés
-        </h2>
-        <div>
           <SettingRow
-            title="Emplacement des fichiers temporaires"
-            description="Gère le répertoire où les fichiers de travail sont stockés temporairement avant publication."
+            title="Niveau du journal local"
+            description="Le journal reste sur cette machine, sans contenu de fichier, chemin complet ni mot de passe."
             control={
-              <div className="flex items-center gap-2">
-                <ToggleSwitch
-                  checked={settings.autoCleanTempOnExit}
-                  onChange={(val) => updateSettings('autoCleanTempOnExit', val)}
-                  label=""
-                />
+              <select
+                value={settings.logLevel}
+                onChange={(e) => updateSettings('logLevel', e.target.value as AppSettings['logLevel'])}
+                aria-label="Niveau du journal local"
+                className="px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[13px] text-slate-900 dark:text-[#E6ECF2] cursor-pointer"
+              >
+                <option value="error">Erreurs uniquement</option>
+                <option value="info">Normal</option>
+                <option value="debug">Détaillé</option>
+              </select>
+            }
+          />
+
+          {appInfo && (
+            <div className="py-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[13.5px] font-medium text-slate-900 dark:text-[#E6ECF2]">
+                  Version et diagnostic local
+                </p>
                 <button
                   type="button"
-                  onClick={() => updateSettings('autoCleanTempOnExit', true)}
-                  className="px-2 py-1 rounded text-[11px] font-medium text-slate-500 dark:text-[#768396] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap"
-                  title="Nettoyer maintenant"
+                  onClick={() => copyDiagnostic(appInfo)}
+                  className="px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#2C3545] bg-white dark:bg-[#0D1117] text-[12.5px] font-medium text-slate-800 dark:text-[#E6ECF2] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  Nettoyer
+                  Copier le diagnostic
                 </button>
               </div>
-            }
-          />
-          <SettingRow
-            title="Conserver les journaux d'opérations"
-            description="Conserve un historique local des opérations passées sans impact sur les fichiers du disque."
-            control={
-              <ToggleSwitch
-                checked={settings.preserveStructure}
-                onChange={(val) => updateSettings('preserveStructure', val)}
-                label="Conserver l'arborescence"
-              />
-            }
-          />
-          <SettingRow
-            title="Protection des fichiers originaux"
-            description="Project Archive ne supprime jamais automatiquement vos fichiers ou dossiers sources après compression."
-            control={
-              <span className="text-[12.5px] font-medium text-emerald-700 dark:text-emerald-400">
-                100 % local
-              </span>
-            }
-          />
+              <pre className="whitespace-pre-wrap break-words text-[12px] font-mono text-slate-600 dark:text-[#9BA7B8]">
+                {diagnosticText(appInfo)}
+              </pre>
+              <dl className="space-y-1 text-[12px] text-slate-500 dark:text-[#768396]">
+                <dt>Journaux</dt>
+                <dd>
+                  <CopyablePath path={appInfo.logDirectory} />
+                </dd>
+                <dt>Données</dt>
+                <dd>
+                  <CopyablePath path={appInfo.dataDirectory} />
+                </dd>
+              </dl>
+            </div>
+          )}
         </div>
       </section>
 

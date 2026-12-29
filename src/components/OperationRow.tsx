@@ -4,7 +4,7 @@
  */
 
 import { Eye, FolderOpen, RotateCcw, Square } from 'lucide-react';
-import { OperationJob } from '../types/archive';
+import type { OperationJob } from '../../shared/contracts';
 import {
   formatBytes,
   formatDuration,
@@ -18,7 +18,7 @@ interface OperationRowProps {
   onCancel: (id: string) => void;
   onRetry: (id: string) => void;
   onInspect: (job: OperationJob) => void;
-  onOpenFolder: (path: string) => void;
+  onOpenFolder: (job: OperationJob) => void;
 }
 
 export function OperationRow({
@@ -29,6 +29,18 @@ export function OperationRow({
   onOpenFolder,
 }: OperationRowProps) {
   const active = isJobActive(job.status);
+  const activity =
+    job.status === 'pending'
+      ? 'En file d’attente'
+      : job.status === 'cancel_requested'
+      ? 'Annulation en cours : arrêt au prochain point sûr'
+      : job.phase === 'publishing'
+      ? 'Publication du résultat'
+      : active
+      ? job.currentItem || 'Préparation…'
+      : job.status === 'completed'
+      ? job.outputPath
+      : job.destinationPath;
   const progressFraction = Math.max(0, Math.min(1, job.progress / 100));
 
   const barColor =
@@ -36,7 +48,7 @@ export function OperationRow({
       ? 'bg-emerald-600 dark:bg-emerald-500'
       : job.status === 'error'
       ? 'bg-red-600 dark:bg-red-500'
-      : job.status === 'cancelled'
+      : job.status === 'cancelled' || job.status === 'cancel_requested'
       ? 'bg-amber-500 dark:bg-amber-400'
       : 'bg-blue-600 dark:bg-blue-500';
 
@@ -54,14 +66,12 @@ export function OperationRow({
               {job.format.toUpperCase()}
             </span>
           </div>
-          {job.currentStage && (
-          <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-[#768396] truncate">
-            {job.currentStage}
+          <p
+            title={activity}
+            className="mt-0.5 text-[12.5px] text-slate-500 dark:text-[#768396] truncate"
+          >
+            {activity}
           </p>
-        )}
-        <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-[#768396] truncate">
-          {job.currentItem}
-        </p>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
@@ -88,9 +98,15 @@ export function OperationRow({
       </div>
 
       {/* Message d'erreur explicite si applicable */}
-      {job.status === 'error' && job.errorMessage && (
+      {job.status === 'error' && job.error && (
         <p className="text-[12.5px] text-red-700 dark:text-red-400 bg-red-50/70 dark:bg-red-950/30 border border-red-200/70 dark:border-red-900/50 rounded-md px-3 py-2">
-          {job.errorMessage}
+          {job.error.message}
+        </p>
+      )}
+
+      {job.warnings.length > 0 && (
+        <p className="text-[12.5px] text-amber-800 dark:text-amber-300">
+          {job.warnings.length} avertissement(s) — voir les détails.
         </p>
       )}
 
@@ -102,7 +118,7 @@ export function OperationRow({
             <strong className="font-mono font-medium text-slate-800 dark:text-[#E6ECF2]">
               {formatBytes(job.processedBytes)}
             </strong>{' '}
-            / <span className="font-mono">{formatBytes(job.totalBytes)}</span>
+            / <span className="font-mono">{job.totalBytes === null ? 'inconnu' : formatBytes(job.totalBytes)}</span>
           </span>
           <span className="text-slate-300 dark:text-[#2C3545]" aria-hidden="true">
             ·
@@ -134,7 +150,7 @@ export function OperationRow({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {active && (
+          {active && job.status !== 'cancel_requested' && (
             <button
               type="button"
               onClick={() => onCancel(job.id)}
@@ -145,7 +161,7 @@ export function OperationRow({
             </button>
           )}
 
-          {job.status === 'error' && job.retryable && (
+          {job.error?.retryable && (
             <button
               type="button"
               onClick={() => onRetry(job.id)}
@@ -156,14 +172,16 @@ export function OperationRow({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => onOpenFolder(job.destinationPath)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#2C3545] text-[12.5px] font-medium text-slate-700 dark:text-[#C5CFDC] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <FolderOpen className="w-3.5 h-3.5" />
-            <span>Ouvrir le dossier</span>
-          </button>
+          {job.status === 'completed' && (
+            <button
+              type="button"
+              onClick={() => onOpenFolder(job)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#2C3545] text-[12.5px] font-medium text-slate-700 dark:text-[#C5CFDC] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>Ouvrir le dossier</span>
+            </button>
+          )}
 
           <button
             type="button"

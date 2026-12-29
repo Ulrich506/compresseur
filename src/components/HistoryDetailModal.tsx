@@ -4,20 +4,24 @@
  */
 
 import { FolderOpen, Trash2, X } from 'lucide-react';
-import { HistoryEntry } from '../types/archive';
+import type { HistoryEntry } from '../../shared/contracts';
+import { conflictLabel, levelLabel } from '../data/formats';
+import { useDialog } from '../hooks/useDialog';
 import {
   computeCompressionDelta,
   formatBytes,
   formatDateTime,
   formatDuration,
+  getVerificationLabel,
 } from '../utils/formatters';
+import { CopyablePath } from './CopyablePath';
 import { StatusLabel } from './StatusLabel';
 
 interface HistoryDetailModalProps {
   entry: HistoryEntry | null;
   onClose: () => void;
   onDelete: (id: string) => void;
-  onOpenResult: (path: string) => void;
+  onOpenResult: (entry: HistoryEntry) => void;
 }
 
 export function HistoryDetailModal({
@@ -26,6 +30,7 @@ export function HistoryDetailModal({
   onDelete,
   onOpenResult,
 }: HistoryDetailModalProps) {
+  const dialogRef = useDialog<HTMLDivElement>(entry !== null, onClose);
   if (!entry) return null;
 
   return (
@@ -37,6 +42,7 @@ export function HistoryDetailModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className="w-full max-w-[540px] rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] shadow-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
@@ -51,6 +57,7 @@ export function HistoryDetailModal({
             <p className="mt-0.5 text-[12px] text-slate-500 dark:text-[#768396]">
               {entry.type === 'compress' ? 'Compression' : 'Extraction'} ·{' '}
               {entry.format.toUpperCase()} · {formatDateTime(entry.date)}
+              {entry.encrypted && ' · Chiffrée'}
             </p>
           </div>
           <button
@@ -106,42 +113,51 @@ export function HistoryDetailModal({
               <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Paramètre</dt>
               <dd className="mt-0.5 text-slate-900 dark:text-[#E6ECF2]">
                 {entry.level
-                  ? entry.level === 'fast'
-                    ? 'Rapide'
-                    : entry.level === 'balanced'
-                    ? 'Équilibré'
-                    : 'Maximum'
+                  ? levelLabel(entry.level)
                   : entry.conflictPolicy
-                  ? `Conflits : ${
-                      entry.conflictPolicy === 'rename'
-                        ? 'Renommer'
-                        : entry.conflictPolicy === 'skip'
-                        ? 'Ignorer'
-                        : 'Remplacer'
-                    }`
+                  ? `Conflits : ${conflictLabel(entry.conflictPolicy)}`
                   : '—'}
               </dd>
             </div>
+            <div>
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Vérification</dt>
+              <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
+                {getVerificationLabel(entry.verification, entry.status)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Terminé le</dt>
+              <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
+                {entry.completedAt ? formatDateTime(entry.completedAt) : '—'}
+              </dd>
+            </div>
             <div className="sm:col-span-2">
-              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">
-                Emplacement cible
-              </dt>
-              <dd className="mt-0.5 font-mono text-[12.5px] text-slate-800 dark:text-[#C5CFDC] break-all">
-                {entry.outputPath}
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Emplacement</dt>
+              <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
+                <CopyablePath path={entry.outputPath} />
               </dd>
             </div>
           </dl>
 
-          {entry.sourceSummary.length > 0 && (
-            <div>
-              <h3 className="text-[12px] font-medium text-slate-500 dark:text-[#768396] mb-1.5">
-                Résumé des éléments
-              </h3>
-              <ul className="space-y-1 text-[12.5px] font-mono text-slate-700 dark:text-[#C5CFDC]">
-                {entry.sourceSummary.map((line, i) => (
-                  <li key={`${line}-${i}`} className="truncate">
-                    {line}
-                  </li>
+          <div>
+            <h3 className="text-[12px] font-medium text-slate-500 dark:text-[#768396] mb-1.5">
+              Source(s) · {entry.sourcePaths.length}
+            </h3>
+            <ul className="space-y-1 max-h-32 overflow-y-auto">
+              {entry.sourcePaths.map((source) => (
+                <li key={source}>
+                  <CopyablePath path={source} />
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {entry.warnings.length > 0 && (
+            <div className="rounded-md border border-amber-300/70 dark:border-amber-500/40 bg-amber-50/70 dark:bg-amber-500/10 p-3 text-[12.5px] text-amber-900 dark:text-amber-200">
+              <h3 className="font-semibold">Avertissements</h3>
+              <ul className="mt-1 list-disc pl-4 space-y-0.5 break-words">
+                {entry.warnings.map((warning, i) => (
+                  <li key={i}>{warning}</li>
                 ))}
               </ul>
             </div>
@@ -176,7 +192,7 @@ export function HistoryDetailModal({
             {entry.status === 'completed' && (
               <button
                 type="button"
-                onClick={() => onOpenResult(entry.destinationPath)}
+                onClick={() => onOpenResult(entry)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-200 dark:border-[#2C3545] bg-white dark:bg-[#141921] text-[13px] font-medium text-slate-800 dark:text-[#E6ECF2] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer"
               >
                 <FolderOpen className="w-3.5 h-3.5" />

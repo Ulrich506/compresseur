@@ -7,6 +7,7 @@ import {
   Activity,
   History,
   Home,
+  Info,
   Moon,
   Settings,
   Sun,
@@ -14,12 +15,13 @@ import {
 } from 'lucide-react';
 import React from 'react';
 import { useArchive } from '../hooks/useArchive';
-import { AppSection } from '../types/archive';
+import type { AppSection } from '../state/ArchiveContext';
 import { BrandLogo } from './BrandLogo';
 
 interface SidebarProps {
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  onOpenAbout: () => void;
 }
 
 const NAV_ITEMS: Array<{
@@ -33,8 +35,8 @@ const NAV_ITEMS: Array<{
   { id: 'settings', label: 'Paramètres', icon: Settings },
 ];
 
-export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
-  const { activeSection, setActiveSection, activeJobsCount, settings, updateSettings } =
+export function Sidebar({ mobileOpen, onCloseMobile, onOpenAbout }: SidebarProps) {
+  const { activeSection, setActiveSection, activeJobsCount, settings, updateSettings, appInfo } =
     useArchive();
 
   const handleSelect = (id: AppSection) => {
@@ -43,7 +45,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   };
 
   const toggleTheme = () => {
-    updateSettings('theme', settings.theme === 'dark' ? 'light' : 'dark');
+    void updateSettings('theme', settings.theme === 'dark' ? 'light' : 'dark');
   };
 
   const content = (
@@ -100,7 +102,10 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
               </span>
 
               {item.id === 'operations' && activeJobsCount > 0 && (
-                <span className="text-xs font-mono tabular-nums text-blue-600 dark:text-blue-400 font-medium">
+                <span
+                  aria-label={`${activeJobsCount} active(s)`}
+                  className="text-xs font-mono tabular-nums text-blue-600 dark:text-blue-400 font-medium"
+                >
                   {activeJobsCount}
                 </span>
               )}
@@ -128,9 +133,11 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
 
         <button
           type="button"
+          onClick={onOpenAbout}
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-[12.5px] font-medium text-slate-500 dark:text-[#768396] hover:bg-slate-50 dark:hover:bg-[#1A212C]/60 hover:text-slate-800 dark:hover:text-[#E6ECF2] transition-colors cursor-pointer whitespace-nowrap"
         >
-          <span>Version 0.1.0</span>
+          <Info className="w-3.5 h-3.5 shrink-0" />
+          <span>À propos{appInfo ? ` · v${appInfo.version}` : ''}</span>
         </button>
       </div>
     </div>

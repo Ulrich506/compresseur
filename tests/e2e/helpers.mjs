@@ -1,0 +1,52 @@
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
+import { _electron } from 'playwright-core';
+
+const require = createRequire(import.meta.url);
+export const PROJECT = path.resolve(import.meta.dirname, '../..');
+
+/** Dossier de travail propre au test, effacé à la fin. */
+export function workspace(t) {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'pa-e2e-'));
+  for (const name of ['profil', 'sources', 'sortie']) mkdirSync(path.join(root, name));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  return { root, at: (...parts) => path.join(root, ...parts) };
+}
+
+/**
+ * Lance la vraie application sur un profil isolé. Sous Linux, l'affichage est
+ * virtuel (ozone headless) : aucune fenêtre n'apparaît à l'écran.
+ */
+export async function launch(t, { at }, { env = {}, executablePath } = {}) {
+  const args = [`--user-data-dir=${at('profil')}`];
+  if (process.platform === 'linux') args.unshift('--ozone-platform=headless', '--disable-gpu');
+  const app = await _electron.launch({
+    executablePath: executablePath ?? require('electron'),
+    args: executablePath ? args : [PROJECT, ...args],
+    env: { ...process.env, ...env },
+  });
+  const errors = [];
+  const page = await app.firstWindow();
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  page.on('pageerror', (error) => errors.push(String(error)));
+  // Aucune interaction de test ne doit ouvrir le gestionnaire de fichiers.
+  await app.evaluate(({ shell }) => {
+    globalThis.opened = [];
+    shell.openPath = async (target) => (globalThis.opened.push(['open', target]), '');
+    shell.showItemInFolder = (target) => void globalThis.opened.push(['reveal', target]);
+  });
+  await page.getByRole('navigation').waitFor();
+  t.after(() => app.close().catch(() => {}));
+  return { app, page, errors };
+}
+
+/** Réponse du prochain dialogue natif de sélection. */
+export const answerDialog = (app, filePaths) =>
+  app.evaluate(({ dialog }, paths) => {
+    dialog.showOpenDialog = async () => ({ canceled: paths.length === 0, filePaths: paths });
+  }, filePaths);
+
+export const goTo = (page, name) =>
+  page.getByRole('navigation').getByRole('button', { name: new RegExp(`^${name}`) }).click();

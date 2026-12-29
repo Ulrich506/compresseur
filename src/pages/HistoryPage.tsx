@@ -4,7 +4,9 @@
  */
 
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   Eye,
   FolderOpen,
   History,
@@ -16,15 +18,30 @@ import { useMemo, useState } from 'react';
 import { HistoryDetailModal } from '../components/HistoryDetailModal';
 import { StatusLabel } from '../components/StatusLabel';
 import { useArchive } from '../hooks/useArchive';
-import { ArchiveFormat, HistoryEntry, JobType } from '../types/archive';
+import { FORMAT_DEFINITIONS } from '../data/formats';
+import type { ArchiveFormat, HistoryEntry, JobType } from '../../shared/contracts';
 import { formatBytes, formatDuration, formatRelativeDate } from '../utils/formatters';
+
+type SortKey = 'name' | 'date' | 'size';
+
+const collator = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' });
+
+const COMPARE: Record<SortKey, (a: HistoryEntry, b: HistoryEntry) => number> = {
+  name: (a, b) => collator.compare(a.name, b.name),
+  date: (a, b) => a.date.localeCompare(b.date),
+  size: (a, b) => a.originalBytes - b.originalBytes,
+};
+
+/** Au-delà, l'affichage se fait par paliers pour rester fluide. */
+const PAGE_SIZE = 200;
 
 export function HistoryPage() {
   const {
     history,
     deleteHistoryEntry,
     clearHistory,
-    openDestination,
+    refreshHistory,
+    openResult,
     setActiveSection,
   } = useArchive();
 
@@ -37,9 +54,35 @@ export function HistoryPage() {
   const [selectedEntry, setSelectedEntry] = useState<HistoryEntry | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
 
+  const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: 'date', descending: true });
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  const toggleSort = (key: SortKey) =>
+    setSort((prev) => ({ key, descending: prev.key === key ? !prev.descending : key !== 'name' }));
+
+  const sortHeader = (key: SortKey, label: string, align = '') => {
+    const active = sort.key === key;
+    const Icon = sort.descending ? ArrowDown : ArrowUp;
+    return (
+      <th
+        className={`py-2.5 px-3 first:px-4 ${align}`}
+        aria-sort={active ? (sort.descending ? 'descending' : 'ascending') : 'none'}
+      >
+        <button
+          type="button"
+          onClick={() => toggleSort(key)}
+          className="inline-flex items-center gap-1 font-medium hover:text-slate-900 dark:hover:text-[#E6ECF2] cursor-pointer"
+        >
+          {label}
+          <Icon className={`w-3 h-3 ${active ? '' : 'invisible'}`} aria-hidden="true" />
+        </button>
+      </th>
+    );
+  };
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return history.filter((entry) => {
+    const matching = history.filter((entry) => {
       if (typeFilter !== 'all' && entry.type !== typeFilter) return false;
       if (statusFilter !== 'all' && entry.status !== statusFilter) return false;
       if (formatFilter !== 'all' && entry.format !== formatFilter) return false;
@@ -53,7 +96,9 @@ export function HistoryPage() {
       }
       return true;
     });
-  }, [formatFilter, history, query, statusFilter, typeFilter]);
+    const direction = sort.descending ? -1 : 1;
+    return matching.sort((a, b) => direction * COMPARE[sort.key](a, b));
+  }, [formatFilter, history, query, sort, statusFilter, typeFilter]);
 
   const hasFilters =
     query.trim().length > 0 ||
@@ -97,9 +142,11 @@ export function HistoryPage() {
               className="px-3 py-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[12.5px] text-slate-800 dark:text-[#E6ECF2] cursor-pointer"
             >
               <option value="all">Tous les formats</option>
-              <option value="zip">ZIP</option>
-              <option value="tar.zst">TAR.ZST</option>
-              <option value="tar.gz">TAR.GZ</option>
+              {FORMAT_DEFINITIONS.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.label}
+                </option>
+              ))}
             </select>
 
             <select
@@ -117,6 +164,15 @@ export function HistoryPage() {
               <option value="cancelled">Annulé</option>
               <option value="error">Erreur</option>
             </select>
+
+            <button
+              type="button"
+              onClick={refreshHistory}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[12.5px] font-medium text-slate-700 dark:text-[#C5CFDC] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Actualiser</span>
+            </button>
           </div>
         </div>
 
@@ -212,18 +268,18 @@ export function HistoryPage() {
             <table className="w-full text-left border-collapse min-w-[760px]">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-[#232B38] bg-slate-50/70 dark:bg-[#10151C] text-[12px] font-medium text-slate-500 dark:text-[#768396]">
-                  <th className="py-2.5 px-4">Nom</th>
+                  {sortHeader('name', 'Nom')}
                   <th className="py-2.5 px-3">Opération</th>
                   <th className="py-2.5 px-3">Format</th>
-                  <th className="py-2.5 px-3">Date</th>
+                  {sortHeader('date', 'Date')}
                   <th className="py-2.5 px-3 text-right">Durée</th>
-                  <th className="py-2.5 px-3 text-right">Origine → Final</th>
+                  {sortHeader('size', 'Origine → Final', 'text-right')}
                   <th className="py-2.5 px-3">État</th>
                   <th className="py-2.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-[#1F2733] text-[13px]">
-                {filtered.map((entry) => (
+                {filtered.slice(0, visibleCount).map((entry) => (
                   <tr
                     key={entry.id}
                     className="hover:bg-slate-50/70 dark:hover:bg-[#1A212C]/50 transition-colors"
@@ -270,8 +326,8 @@ export function HistoryPage() {
                         {entry.status === 'completed' && (
                           <button
                             type="button"
-                            onClick={() => openDestination(entry.destinationPath)}
-                            title="Ouvrir le dossier de résultat"
+                            onClick={() => openResult(entry)}
+                            title="Ouvrir le résultat"
                             aria-label={`Ouvrir le dossier de ${entry.name}`}
                             className="p-1.5 rounded-md text-slate-400 hover:text-slate-900 dark:hover:text-[#E6ECF2] hover:bg-slate-100 dark:hover:bg-[#1A212C] transition-colors cursor-pointer"
                           >
@@ -294,6 +350,15 @@ export function HistoryPage() {
               </tbody>
             </table>
           </div>
+          {filtered.length > visibleCount && (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
+              className="w-full py-2.5 border-t border-slate-100 dark:border-[#1F2733] text-[12.5px] font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+            >
+              Afficher plus d’entrées ({filtered.length - visibleCount})
+            </button>
+          )}
         </div>
       )}
 
@@ -301,7 +366,7 @@ export function HistoryPage() {
         entry={selectedEntry}
         onClose={() => setSelectedEntry(null)}
         onDelete={deleteHistoryEntry}
-        onOpenResult={openDestination}
+        onOpenResult={openResult}
       />
     </div>
   );

@@ -1,29 +1,17 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-export default defineConfig(() => {
-  return {
-    plugins: [
-      react(),
-      tailwindcss(),
-    ],
-    optimizeDeps: {
-      include: ['react', 'react-dom', 'react-dom/client', 'lucide-react', 'electron'],
-    },
-    resolve: {
-      dedupe: ['react', 'react-dom'],
-      alias: {
-        '@': path.resolve(__dirname, '.'),
-      },
-    },
-    server: {
-      hmr: true,
-      watch: {},
-    },
-  };
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  build: {
+    target: 'chrome140',
+    // Tout reste servi par l'origine de l'application : la CSP refuse le reste.
+    assetsInlineLimit: 0,
+    modulePreload: { polyfill: false },
+  },
+  test: {
+    include: ['tests/{unit,integration}/**/*.test.{ts,tsx}'],
+    restoreMocks: true,
+  },
 });

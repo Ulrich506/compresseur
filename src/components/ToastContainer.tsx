@@ -38,7 +38,7 @@ export function ToastContainer() {
         return (
           <div
             key={toast.id}
-            role="status"
+            role={toast.tone === 'error' ? 'alert' : 'status'}
             className="pointer-events-auto flex items-start gap-3 rounded-lg border border-slate-200 dark:border-[#2A3342] bg-white dark:bg-[#1A212C] px-3.5 py-3 shadow-md shadow-slate-950/5 dark:shadow-black/30 transition-opacity"
           >
             <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${iconColor}`} aria-hidden="true" />

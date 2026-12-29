@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { OperationDetailModal } from '../components/OperationDetailModal';
 import { OperationRow } from '../components/OperationRow';
 import { useArchive } from '../hooks/useArchive';
-import { OperationJob } from '../types/archive';
+import type { OperationJob } from '../../shared/contracts';
 import { formatBytes, isJobActive } from '../utils/formatters';
 
 type JobFilter = 'all' | 'active' | 'completed' | 'issues';
@@ -19,7 +19,7 @@ export function OperationsPage() {
     cancelJob,
     retryJob,
     clearFinishedJobs,
-    openDestination,
+    openResult,
     setActiveSection,
   } = useArchive();
 
@@ -90,6 +90,7 @@ export function OperationsPage() {
             <button
               key={tab.id}
               type="button"
+              aria-pressed={filter === tab.id}
               onClick={() => setFilter(tab.id)}
               className={`px-3 py-1.5 rounded-md text-[12.5px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
                 filter === tab.id
@@ -150,7 +151,7 @@ export function OperationsPage() {
               onCancel={cancelJob}
               onRetry={retryJob}
               onInspect={(item) => setSelectedJobId(item.id)}
-              onOpenFolder={openDestination}
+              onOpenFolder={openResult}
             />
           ))}
         </div>
@@ -159,7 +160,7 @@ export function OperationsPage() {
       <OperationDetailModal
         job={selectedJob}
         onClose={() => setSelectedJobId(null)}
-        onOpenFolder={openDestination}
+        onOpenFolder={openResult}
         onRetry={retryJob}
       />
     </div>

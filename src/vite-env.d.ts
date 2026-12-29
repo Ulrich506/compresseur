@@ -1,6 +1,9 @@
 /// <reference types="vite/client" />
 
-declare module '*.css' {
-  const content: string;
-  export default content;
+import type { ProjectArchiveApi } from '../electron/preload/api.types';
+
+declare global {
+  interface Window {
+    projectArchive: ProjectArchiveApi;
+  }
 }

@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
-import { JobStatus } from '../types/archive';
+import type { JobStatus } from '../../shared/contracts';
 import { getJobStatusLabel } from '../utils/formatters';
 
 interface StatusLabelProps {
@@ -56,6 +56,13 @@ export function StatusLabel({ status, compact = false }: StatusLabelProps) {
       return (
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap shrink-0">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{label}</span>
+        </span>
+      );
+    case 'cancel_requested':
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap shrink-0">
+          <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" aria-hidden="true" />
           <span>{label}</span>
         </span>
       );

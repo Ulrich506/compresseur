@@ -1,77 +1,40 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- *
- * Electron Preload Script - Project Archive
- */
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron';
+import type { OperationJob } from '../../shared/contracts';
+import { CHANNELS, JOB_EVENT_CHANNEL, type JobEventListener, type ProjectArchiveApi } from './api.types';
 
-import { contextBridge, ipcRenderer, webUtils } from 'electron';
-
-const electronAPI = {
-  dialog: {
-    openFiles: () => ipcRenderer.invoke('dialog:openFiles'),
-    openDirectory: () => ipcRenderer.invoke('dialog:openDirectory'),
-    saveFile: (options: any) => ipcRenderer.invoke('dialog:saveFile', options),
-    openDestination: (defaultPath?: string) => ipcRenderer.invoke('dialog:openDestination', defaultPath),
+const api: ProjectArchiveApi = {
+  selectFiles: () => ipcRenderer.invoke(CHANNELS.selectFiles),
+  selectFolder: () => ipcRenderer.invoke(CHANNELS.selectFolder),
+  selectArchive: () => ipcRenderer.invoke(CHANNELS.selectArchive),
+  selectDestination: (current) => ipcRenderer.invoke(CHANNELS.selectDestination, current),
+  resolveDroppedPaths: (files) => files.map((file) => webUtils.getPathForFile(file)).filter(Boolean),
+  analyzeSources: (paths) => ipcRenderer.invoke(CHANNELS.analyzeSources, paths),
+  inspectArchive: (path, password) => ipcRenderer.invoke(CHANNELS.inspectArchive, path, password),
+  cancelInspection: () => ipcRenderer.invoke(CHANNELS.cancelInspection),
+  startCompression: (request) => ipcRenderer.invoke(CHANNELS.startCompression, request),
+  startExtraction: (request) => ipcRenderer.invoke(CHANNELS.startExtraction, request),
+  cancelJob: (jobId) => ipcRenderer.invoke(CHANNELS.cancelJob, jobId),
+  retryJob: (jobId, password) => ipcRenderer.invoke(CHANNELS.retryJob, jobId, password),
+  getJob: (jobId) => ipcRenderer.invoke(CHANNELS.getJob, jobId),
+  getJobs: () => ipcRenderer.invoke(CHANNELS.getJobs),
+  clearFinishedJobs: () => ipcRenderer.invoke(CHANNELS.clearFinishedJobs),
+  subscribeToJobEvents: (listener: JobEventListener) => {
+    const handler = (_event: IpcRendererEvent, job: OperationJob) => listener(job);
+    ipcRenderer.on(JOB_EVENT_CHANNEL, handler);
+    return () => {
+      ipcRenderer.removeListener(JOB_EVENT_CHANNEL, handler);
+    };
   },
-  shell: {
-    openPath: (path: string) => ipcRenderer.invoke('shell:openPath', path),
-    showItemInFolder: (path: string) => ipcRenderer.invoke('shell:showItemInFolder', path),
-  },
-  app: {
-    getPaths: () => ipcRenderer.invoke('app:getPaths'),
-    getVersion: () => ipcRenderer.invoke('app:getVersion'),
-    quit: () => ipcRenderer.invoke('app:quit'),
-  },
-  webUtils: {
-    getPathForFile: (file: File) => webUtils.getPathForFile(file),
-  },
-  fs: {
-    collectEntries: (paths: string[]) => ipcRenderer.invoke('fs:collectEntries', paths),
-  },
-  archive: {
-    inspect: (filePath: string) => ipcRenderer.invoke('archive:inspect', filePath),
-  },
-  storage: {
-    getSettings: () => ipcRenderer.invoke('storage:getSettings'),
-    saveSettings: (settings: unknown) => ipcRenderer.invoke('storage:saveSettings', settings),
-    listHistory: () => ipcRenderer.invoke('storage:listHistory'),
-    addHistory: (entry: unknown) => ipcRenderer.invoke('storage:addHistory', entry),
-    deleteHistory: (id: string) => ipcRenderer.invoke('storage:deleteHistory', id),
-    clearHistory: () => ipcRenderer.invoke('storage:clearHistory'),
-    cleanupTemp: () => ipcRenderer.invoke('cache:cleanup'),
-  },
-  archiveWorker: {
-    startJob: (request: unknown) => ipcRenderer.invoke('archive:startJob', request),
-    cancelJob: (jobId: string) => ipcRenderer.invoke('archive:cancelJob', jobId),
-    getJobStatus: (jobId: string) => ipcRenderer.invoke('archive:getJobStatus', jobId),
-    onProgress: (callback: (update: unknown) => void) => {
-      const handler = (_event: Electron.IpcRendererEvent, update: unknown) => callback(update);
-      ipcRenderer.on('archive:progress', handler);
-      return () => ipcRenderer.off('archive:progress', handler);
-    },
-    onJobCompleted: (callback: (result: unknown) => void) => {
-      const handler = (_event: Electron.IpcRendererEvent, result: unknown) => callback(result);
-      ipcRenderer.on('archive:jobCompleted', handler);
-      return () => ipcRenderer.off('archive:jobCompleted', handler);
-    },
-    onJobError: (callback: (error: unknown) => void) => {
-      const handler = (_event: Electron.IpcRendererEvent, error: unknown) => callback(error);
-      ipcRenderer.on('archive:jobError', handler);
-      return () => ipcRenderer.off('archive:jobError', handler);
-    },
-    onJobCancelled: (callback: (result: unknown) => void) => {
-      const handler = (_event: Electron.IpcRendererEvent, result: unknown) => callback(result);
-      ipcRenderer.on('archive:jobCancelled', handler);
-      return () => ipcRenderer.off('archive:jobCancelled', handler);
-    },
-  },
+  openPath: (path) => ipcRenderer.invoke(CHANNELS.openPath, path),
+  revealPath: (path) => ipcRenderer.invoke(CHANNELS.revealPath, path),
+  getHistory: () => ipcRenderer.invoke(CHANNELS.getHistory),
+  deleteHistoryEntry: (id) => ipcRenderer.invoke(CHANNELS.deleteHistoryEntry, id),
+  clearHistory: () => ipcRenderer.invoke(CHANNELS.clearHistory),
+  getSettings: () => ipcRenderer.invoke(CHANNELS.getSettings),
+  updateSettings: (patch) => ipcRenderer.invoke(CHANNELS.updateSettings, patch),
+  resetSettings: () => ipcRenderer.invoke(CHANNELS.resetSettings),
+  cleanTemporaryFiles: () => ipcRenderer.invoke(CHANNELS.cleanTemporaryFiles),
+  getAppInfo: () => ipcRenderer.invoke(CHANNELS.getAppInfo),
 };
 
-contextBridge.exposeInMainWorld('electronAPI', electronAPI);
-
-declare global {
-  interface Window {
-    electronAPI: typeof electronAPI;
-  }
-}
+contextBridge.exposeInMainWorld('projectArchive', api);
