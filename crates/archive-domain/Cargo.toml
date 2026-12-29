@@ -1,0 +1,21 @@
+[package]
+name = "archive-domain"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+authors = { workspace = true }
+description = "Core domain models and contracts for Project Archive"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+walkdir = { workspace = true }
+tar = { workspace = true }
+zstd = { workspace = true }
+flate2 = { workspace = true }
+zip = { workspace = true }
+crc32fast = { workspace = true }

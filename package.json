@@ -1,0 +1,83 @@
+{
+  "name": "project-archive",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Logiciel desktop local de compression et de décompression de fichiers et de dossiers",
+  "author": "Project Archive Team",
+  "main": "electron/main/main.js",
+  "scripts": {
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "tsc --noEmit",
+    "electron:dev": "concurrently -k \"npm run dev\" \"wait-on http://localhost:3003 && cross-env NODE_ENV=development electron electron/main/main.ts\"",
+    "electron:build": "npm run build && npm run electron:build:main && npm run preload:build && electron-builder --linux",
+    "electron:pack": "npm run build && npm run electron:build:main && npm run preload:build && electron-builder --linux --dir",
+    "electron:build:main": "tsx electron/main/build.ts",
+    "preload:build": "tsx electron/preload/build.ts"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "better-sqlite3": "^13.2.0",
+    "lucide-react": "^0.546.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "concurrently": "^9.1.0",
+    "cross-env": "^7.0.3",
+    "electron": "^28.3.3",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.0",
+    "jsdom": "^31.3.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "wait-on": "^8.0.1"
+  },
+  "build": {
+    "appId": "com.project-archive",
+    "productName": "Project Archive",
+    "directories": {
+      "output": "dist-electron",
+      "buildResources": "electron/resources"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/main/**/*",
+      "electron/preload/**/*",
+      "electron/resources/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "electron/resources/binaries",
+        "to": "binaries",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "icon": "electron/resources/icon.png"
+    },
+    "asar": true,
+    "compression": "maximum"
+  }
+}

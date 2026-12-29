@@ -1,0 +1,308 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import {
+  ArrowLeft,
+  Eye,
+  FolderOpen,
+  History,
+  RefreshCw,
+  Search,
+  Trash2,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { HistoryDetailModal } from '../components/HistoryDetailModal';
+import { StatusLabel } from '../components/StatusLabel';
+import { useArchive } from '../hooks/useArchive';
+import { ArchiveFormat, HistoryEntry, JobType } from '../types/archive';
+import { formatBytes, formatDuration, formatRelativeDate } from '../utils/formatters';
+
+export function HistoryPage() {
+  const {
+    history,
+    deleteHistoryEntry,
+    clearHistory,
+    openDestination,
+    setActiveSection,
+  } = useArchive();
+
+  const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState<'all' | JobType>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'cancelled' | 'error'>(
+    'all'
+  );
+  const [formatFilter, setFormatFilter] = useState<'all' | ArchiveFormat>('all');
+  const [selectedEntry, setSelectedEntry] = useState<HistoryEntry | null>(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return history.filter((entry) => {
+      if (typeFilter !== 'all' && entry.type !== typeFilter) return false;
+      if (statusFilter !== 'all' && entry.status !== statusFilter) return false;
+      if (formatFilter !== 'all' && entry.format !== formatFilter) return false;
+      if (
+        q &&
+        !entry.name.toLowerCase().includes(q) &&
+        !entry.destinationPath.toLowerCase().includes(q) &&
+        !entry.format.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [formatFilter, history, query, statusFilter, typeFilter]);
+
+  const hasFilters =
+    query.trim().length > 0 ||
+    typeFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    formatFilter !== 'all';
+
+  return (
+    <div className="space-y-5">
+      {/* Barre de recherche et filtres */}
+      <div className="rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] p-4 space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+          <div className="flex items-center gap-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-slate-50/70 dark:bg-[#0D1117] px-3 py-2 flex-1 min-w-0 focus-within:border-blue-500 dark:focus-within:border-blue-400">
+            <Search className="w-4 h-4 text-slate-400 dark:text-[#768396] shrink-0" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Rechercher par nom, format ou dossier…"
+              aria-label="Rechercher dans l’historique"
+              className="w-full min-w-0 bg-transparent text-[13px] text-slate-900 dark:text-[#E6ECF2] placeholder:text-slate-400 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value as 'all' | JobType)}
+              aria-label="Filtrer par type"
+              className="px-3 py-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[12.5px] text-slate-800 dark:text-[#E6ECF2] cursor-pointer"
+            >
+              <option value="all">Tous les types</option>
+              <option value="compress">Compression</option>
+              <option value="extract">Extraction</option>
+            </select>
+
+            <select
+              value={formatFilter}
+              onChange={(e) => setFormatFilter(e.target.value as 'all' | ArchiveFormat)}
+              aria-label="Filtrer par format"
+              className="px-3 py-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[12.5px] text-slate-800 dark:text-[#E6ECF2] cursor-pointer"
+            >
+              <option value="all">Tous les formats</option>
+              <option value="zip">ZIP</option>
+              <option value="tar.zst">TAR.ZST</option>
+              <option value="tar.gz">TAR.GZ</option>
+            </select>
+
+            <select
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(
+                  e.target.value as 'all' | 'completed' | 'cancelled' | 'error'
+                )
+              }
+              aria-label="Filtrer par état"
+              className="px-3 py-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[12.5px] text-slate-800 dark:text-[#E6ECF2] cursor-pointer"
+            >
+              <option value="all">Tous les états</option>
+              <option value="completed">Terminé</option>
+              <option value="cancelled">Annulé</option>
+              <option value="error">Erreur</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#1F2733] text-[12px] text-slate-500 dark:text-[#768396]">
+          <span className="tabular-nums">
+            {filtered.length} entrée(s) affichée(s) · Supprimer une entrée ne supprime jamais le
+            fichier sur le disque.
+          </span>
+
+          <div className="flex items-center gap-3">
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setTypeFilter('all');
+                  setFormatFilter('all');
+                  setStatusFilter('all');
+                }}
+                className="font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+              >
+                Réinitialiser les filtres
+              </button>
+            )}
+
+            {history.length > 0 && !confirmClearAll && (
+              <button
+                type="button"
+                onClick={() => setConfirmClearAll(true)}
+                className="font-medium text-slate-600 dark:text-[#9BA7B8] hover:text-red-700 dark:hover:text-red-400 cursor-pointer"
+              >
+                Vider l’historique
+              </button>
+            )}
+
+            {confirmClearAll && (
+              <div className="flex items-center gap-2">
+                <span className="text-red-700 dark:text-red-400 font-medium">
+                  Confirmer ?
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearHistory();
+                    setConfirmClearAll(false);
+                  }}
+                  className="font-semibold text-red-700 dark:text-red-400 hover:underline cursor-pointer"
+                >
+                  Oui, vider
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearAll(false)}
+                  className="font-medium text-slate-600 dark:text-[#9BA7B8] hover:underline cursor-pointer"
+                >
+                  Annuler
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Tableau ou état vide */}
+      {history.length === 0 ? (
+        <div className="rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] px-6 py-16 text-center">
+          <div className="w-11 h-11 mx-auto mb-3.5 rounded-md border border-slate-200 dark:border-[#232B38] bg-slate-50 dark:bg-[#10151C] flex items-center justify-center text-slate-400 dark:text-[#768396]">
+            <History className="w-5 h-5" />
+          </div>
+          <h2 className="text-[15px] font-semibold text-slate-900 dark:text-[#E6ECF2]">
+            Aucun historique disponible
+          </h2>
+          <p className="mt-1.5 text-[13px] text-slate-500 dark:text-[#768396] max-w-md mx-auto">
+            Vos compressions et décompressions apparaîtront ici dès qu’une opération sera terminée,
+            annulée ou interrompue.
+          </p>
+          <button
+            type="button"
+            onClick={() => setActiveSection('home')}
+            className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Nouvelle opération</span>
+          </button>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] px-6 py-12 text-center text-[13px] text-slate-500 dark:text-[#768396]">
+          Aucune entrée ne correspond aux critères de recherche sélectionnés.
+        </div>
+      ) : (
+        <div className="rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[760px]">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-[#232B38] bg-slate-50/70 dark:bg-[#10151C] text-[12px] font-medium text-slate-500 dark:text-[#768396]">
+                  <th className="py-2.5 px-4">Nom</th>
+                  <th className="py-2.5 px-3">Opération</th>
+                  <th className="py-2.5 px-3">Format</th>
+                  <th className="py-2.5 px-3">Date</th>
+                  <th className="py-2.5 px-3 text-right">Durée</th>
+                  <th className="py-2.5 px-3 text-right">Origine → Final</th>
+                  <th className="py-2.5 px-3">État</th>
+                  <th className="py-2.5 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-[#1F2733] text-[13px]">
+                {filtered.map((entry) => (
+                  <tr
+                    key={entry.id}
+                    className="hover:bg-slate-50/70 dark:hover:bg-[#1A212C]/50 transition-colors"
+                  >
+                    <td className="py-3 px-4 max-w-[240px]">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedEntry(entry)}
+                        className="font-mono font-medium text-slate-900 dark:text-[#E6ECF2] hover:text-blue-600 dark:hover:text-blue-400 truncate block max-w-full text-left cursor-pointer"
+                      >
+                        {entry.name}
+                      </button>
+                    </td>
+                    <td className="py-3 px-3 text-slate-600 dark:text-[#9BA7B8] whitespace-nowrap">
+                      {entry.type === 'compress' ? 'Compression' : 'Extraction'}
+                    </td>
+                    <td className="py-3 px-3 font-mono text-[12.5px] text-slate-700 dark:text-[#C5CFDC] whitespace-nowrap">
+                      {entry.format.toUpperCase()}
+                    </td>
+                    <td className="py-3 px-3 text-[12.5px] text-slate-600 dark:text-[#9BA7B8] tabular-nums whitespace-nowrap">
+                      {formatRelativeDate(entry.date)}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono text-[12.5px] text-slate-600 dark:text-[#9BA7B8] tabular-nums whitespace-nowrap">
+                      {formatDuration(entry.durationMs)}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono text-[12.5px] tabular-nums text-slate-700 dark:text-[#C5CFDC] whitespace-nowrap">
+                      {formatBytes(entry.originalBytes)} →{' '}
+                      {entry.status === 'completed' ? formatBytes(entry.finalBytes) : '—'}
+                    </td>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <StatusLabel status={entry.status} compact />
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedEntry(entry)}
+                          title="Consulter les détails"
+                          aria-label={`Détails de ${entry.name}`}
+                          className="p-1.5 rounded-md text-slate-400 hover:text-slate-900 dark:hover:text-[#E6ECF2] hover:bg-slate-100 dark:hover:bg-[#1A212C] transition-colors cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        {entry.status === 'completed' && (
+                          <button
+                            type="button"
+                            onClick={() => openDestination(entry.destinationPath)}
+                            title="Ouvrir le dossier de résultat"
+                            aria-label={`Ouvrir le dossier de ${entry.name}`}
+                            className="p-1.5 rounded-md text-slate-400 hover:text-slate-900 dark:hover:text-[#E6ECF2] hover:bg-slate-100 dark:hover:bg-[#1A212C] transition-colors cursor-pointer"
+                          >
+                            <FolderOpen className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => deleteHistoryEntry(entry.id)}
+                          title="Retirer de l’historique (le fichier reste intact)"
+                          aria-label={`Supprimer l’entrée ${entry.name}`}
+                          className="p-1.5 rounded-md text-slate-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <HistoryDetailModal
+        entry={selectedEntry}
+        onClose={() => setSelectedEntry(null)}
+        onDelete={deleteHistoryEntry}
+        onOpenResult={openDestination}
+      />
+    </div>
+  );
+}

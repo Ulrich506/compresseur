@@ -1,0 +1,22 @@
+[package]
+name = "archive-filesystem"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+authors = { workspace = true }
+description = "Filesystem operations for Project Archive"
+
+[dependencies]
+archive-domain = { workspace = true }
+walkdir = { workspace = true }
+tempfile = { workspace = true }
+fs_extra = { workspace = true }
+tokio = { workspace = true }
+bytes = { workspace = true }
+futures = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+crc32fast = { workspace = true }

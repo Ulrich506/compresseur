@@ -1,0 +1,6 @@
+{
+  "name": "Project Archive",
+  "description": "Prototype interactif desktop d'un logiciel de compression et décompression de fichiers et dossiers conçu pour Electron, React, TypeScript et Rust.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
