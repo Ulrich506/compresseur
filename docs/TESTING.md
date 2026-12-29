@@ -1,0 +1,40 @@
+# Tests
+
+| Commande | Contenu |
+|---|---|
+| `npm run lint` | typage strict |
+| `npm test` | tests unitaires et tests du processus principal avec le vrai worker |
+| `npm run test:rust` | moteur : formats, sécurité, protocole |
+| `cargo clippy --workspace --all-targets -- -D warnings` | analyse statique |
+| `cargo fmt --all --check` | mise en forme |
+| `npm run test:e2e` | application complète : parcours, sécurité, arrêt et reprise |
+| `npm run test:package -- <exécutable>` | paquet fabriqué, sans accès de test privilégié |
+| `npm run bench -- --scenario big` | mesures, voir [BENCHMARKS.md](BENCHMARKS.md) |
+
+Avant `npm test` et `npm run test:e2e`, compiler avec `npm run build:all`.
+
+Les tests de bout en bout emploient un profil et un dossier temporaire isolés, et sous Linux un affichage virtuel : ni vos réglages ni votre écran ne sont touchés.
+
+Les tests croisés utilisent `tar`, `unzip`, `zip`, `zstd` et `7z` s'ils sont installés.
+
+## Scénarios obligatoires (14.3)
+
+| Scénario | Où |
+|---|---|
+| un ou plusieurs fichiers, dossiers imbriqués et vides, cachés, `.git`, `node_modules`, accents, Unicode, espaces, chemins longs | `every_format_restores_an_identical_tree`, `several_sources_keep_their_own_roots` |
+| fichier de plusieurs Gio, dizaines de milliers de fichiers | `npm run bench` |
+| fichier déjà présent | `conflict_policies_are_applied`, `existing_archive_is_never_overwritten` |
+| archive endommagée ou malveillante | `crates/archive-engine/tests/safety.rs` |
+| disque presque plein | `insufficient_space_is_refused_before_writing` |
+| permission refusée | `permission_problems_are_explained` |
+| arrêt brutal du moteur ou de l'application | `a_killed_worker_is_recovered_by_the_service`, `tests/e2e/lifecycle.test.mjs` |
+
+## Moteur Windows depuis Linux
+
+La suite Rust se compile pour Windows et s'exécute sous Wine :
+
+```bash
+npm run test:rust:windows
+```
+
+Wine n'est pas Windows : cela ne remplace pas un essai sur une vraie machine.

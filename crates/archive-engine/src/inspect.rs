@@ -3,8 +3,7 @@ use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use archive_domain::{
-    AnalyzeRequest, ArchiveInfo, ArchiveNode, ArchiveResult, ErrorCode, InspectRequest, JobPhase, NodeKind,
-    SourceStats,
+    AnalyzeRequest, ArchiveInfo, ArchiveNode, ArchiveResult, ErrorCode, InspectRequest, JobPhase, NodeKind, SourceStats,
 };
 use archive_filesystem::{stat_source, windows_issue, VolumeReader};
 use archive_formats::{detect_format, read_archive, Action, EntryKind, EntryMeta, Mode, ReadOptions, Visitor};
@@ -127,7 +126,10 @@ impl Tree<'_> {
             ));
         }
         if self.special > 0 {
-            warnings.push(format!("{} fichier(s) spécial(aux) ne seront pas extraits.", self.special));
+            warnings.push(format!(
+                "{} fichier(s) spécial(aux) ne seront pas extraits.",
+                self.special
+            ));
         }
         let mut folded = HashSet::with_capacity(self.index.len());
         let collisions = self.index.keys().filter(|p| !folded.insert(p.to_lowercase())).count();
@@ -136,7 +138,11 @@ impl Tree<'_> {
                 "{collisions} nom(s) ne diffèrent que par la casse : ils entreront en conflit sous Windows et macOS."
             ));
         }
-        let reserved = self.nodes.iter().filter(|i| windows_issue(&i.node.name).is_some()).count();
+        let reserved = self
+            .nodes
+            .iter()
+            .filter(|i| windows_issue(&i.node.name).is_some())
+            .count();
         if reserved > 0 {
             warnings.push(format!("{reserved} nom(s) ne sont pas utilisables sous Windows."));
         }

@@ -34,13 +34,7 @@ pub struct FormatCapabilities {
 }
 
 impl ArchiveFormat {
-    pub const ALL: [Self; 5] = [
-        Self::Zip,
-        Self::TarZst,
-        Self::TarGz,
-        Self::SevenZip,
-        Self::Rar,
-    ];
+    pub const ALL: [Self; 5] = [Self::Zip, Self::TarZst, Self::TarGz, Self::SevenZip, Self::Rar];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -65,10 +59,7 @@ impl ArchiveFormat {
 
     /// Identifie le format à partir des premiers octets, jamais de l'extension.
     pub fn from_magic(head: &[u8]) -> Option<Self> {
-        if head.starts_with(b"PK\x03\x04")
-            || head.starts_with(b"PK\x05\x06")
-            || head.starts_with(b"PK\x07\x08")
-        {
+        if head.starts_with(b"PK\x03\x04") || head.starts_with(b"PK\x05\x06") || head.starts_with(b"PK\x07\x08") {
             Some(Self::Zip)
         } else if head.starts_with(&[0x28, 0xB5, 0x2F, 0xFD])
             || (head.len() >= 4 && head[0] & 0xF0 == 0x50 && head[1..4] == [0x2A, 0x4D, 0x18])
@@ -103,10 +94,7 @@ impl ArchiveFormat {
                 indexed: true,
                 ..base
             },
-            Self::TarZst => FormatCapabilities {
-                parallel: true,
-                ..base
-            },
+            Self::TarZst => FormatCapabilities { parallel: true, ..base },
             Self::TarGz => base,
             // La licence UnRAR interdit de recréer l'algorithme de compression.
             Self::Rar => FormatCapabilities {
@@ -137,19 +125,13 @@ mod tests {
         for format in ArchiveFormat::ALL {
             let json = serde_json::to_string(&format).unwrap();
             assert_eq!(json, format!("\"{}\"", format.id()));
-            assert_eq!(
-                serde_json::from_str::<ArchiveFormat>(&json).unwrap(),
-                format
-            );
+            assert_eq!(serde_json::from_str::<ArchiveFormat>(&json).unwrap(), format);
         }
     }
 
     #[test]
     fn detection_uses_content() {
-        assert_eq!(
-            ArchiveFormat::from_magic(b"PK\x03\x04...."),
-            Some(ArchiveFormat::Zip)
-        );
+        assert_eq!(ArchiveFormat::from_magic(b"PK\x03\x04...."), Some(ArchiveFormat::Zip));
         assert_eq!(
             ArchiveFormat::from_magic(&[0x1f, 0x8b, 8, 0]),
             Some(ArchiveFormat::TarGz)

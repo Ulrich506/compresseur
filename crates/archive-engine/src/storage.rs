@@ -20,11 +20,7 @@ pub struct Storage {
 }
 
 fn storage_error(e: impl std::fmt::Display) -> ArchiveError {
-    ArchiveError::new(
-        ErrorCode::StorageError,
-        "La base de données locale est inaccessible.",
-    )
-    .with_details(e)
+    ArchiveError::new(ErrorCode::StorageError, "La base de données locale est inaccessible.").with_details(e)
 }
 
 fn now() -> String {
@@ -147,7 +143,15 @@ impl Storage {
                  ON CONFLICT(id) DO UPDATE SET
                     status = excluded.status, format = excluded.format,
                     error = excluded.error, details = excluded.details",
-                params![id, created, kind, status, text("format"), text("errorMessage"), entry.to_string()],
+                params![
+                    id,
+                    created,
+                    kind,
+                    status,
+                    text("format"),
+                    text("errorMessage"),
+                    entry.to_string()
+                ],
             )
             .map(drop)
             .map_err(storage_error)
@@ -276,7 +280,10 @@ mod tests {
         fs::write(&db, vec![b'x'; 5000]).unwrap();
         let storage = Storage::open(&db).unwrap();
         assert!(storage.list_history().unwrap().is_empty());
-        let kept = fs::read_dir(dir.path()).unwrap().flatten().any(|f| f.file_name().to_string_lossy().contains("corrupt-"));
+        let kept = fs::read_dir(dir.path())
+            .unwrap()
+            .flatten()
+            .any(|f| f.file_name().to_string_lossy().contains("corrupt-"));
         assert!(kept);
     }
 }

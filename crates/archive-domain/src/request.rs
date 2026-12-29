@@ -162,7 +162,9 @@ mod tests {
         let ok = |n| validate_archive_name(n, ArchiveFormat::Zip).is_ok();
         assert!(ok("Projet été.zip"));
         assert!(ok(".config.zip"));
-        for bad in [".zip", " .zip", "a/b.zip", "a\\b.zip", "a:b.zip", "a.tar.gz", "a\n.zip", "...zip"] {
+        for bad in [
+            ".zip", " .zip", "a/b.zip", "a\\b.zip", "a:b.zip", "a.tar.gz", "a\n.zip", "...zip",
+        ] {
             assert!(!ok(bad), "{bad:?} aurait dû être refusé");
         }
     }

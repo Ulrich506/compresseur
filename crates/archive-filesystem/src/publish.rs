@@ -48,9 +48,7 @@ fn native_noclobber(from: &Path, to: &Path) -> io::Result<()> {
     let (from, to) = (wide(from), wide(to));
     // SAFETY : deux chaînes UTF-16 terminées par un zéro, vivantes pendant l'appel.
     // Sans MOVEFILE_REPLACE_EXISTING, l'appel échoue si la cible existe.
-    let ok = unsafe {
-        windows_sys::Win32::Storage::FileSystem::MoveFileExW(from.as_ptr(), to.as_ptr(), 0)
-    };
+    let ok = unsafe { windows_sys::Win32::Storage::FileSystem::MoveFileExW(from.as_ptr(), to.as_ptr(), 0) };
     if ok != 0 {
         Ok(())
     } else {

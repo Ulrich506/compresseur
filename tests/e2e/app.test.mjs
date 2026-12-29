@@ -21,7 +21,7 @@ test('compresser, inspecter, extraire, retrouver après redémarrage', async (t)
   writeFileSync(at('sources/projet/docs/été.txt'), 'bonjour '.repeat(2000));
   writeFileSync(at('sources/projet/lisez-moi.md'), '# Projet');
   writeFileSync(at('sources/.caché'), 'x');
-  let session = await launch(t, space);
+  let session = await launch(space);
 
   await t.test('sélection réelle : compteurs, doublons, retrait, vidage (UI-04, UI-05)', async () => {
     const { app, page } = session;
@@ -128,7 +128,7 @@ test('compresser, inspecter, extraire, retrouver après redémarrage', async (t)
     assert.deepEqual(errors, []);
     await app.close();
 
-    session = await launch(t, space);
+    session = await launch(space);
     ({ page, app, errors } = session);
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains('dark')), true);
     await goTo(page, 'Paramètres');
@@ -156,7 +156,7 @@ test('glisser-déposer natif (UI-04)', async (t) => {
   writeFileSync(at('sources/un.txt'), 'un');
   mkdirSync(at('sources/dossier'));
   writeFileSync(at('sources/dossier/deux.txt'), 'deux');
-  const { page } = await launch(t, space);
+  const { page } = await launch(space);
   const cdp = await page.context().newCDPSession(page);
   const box = await page.getByText('Déposez vos fichiers ou dossiers ici').boundingBox();
   const drop = async (files) => {
@@ -175,7 +175,7 @@ test('archive chiffrée : mot de passe demandé, jamais conservé', async (t) =>
   const space = workspace(t);
   const { at } = space;
   writeFileSync(at('sources/secret.txt'), 'confidentiel');
-  const { app, page } = await launch(t, space);
+  const { app, page } = await launch(space);
   await answerDialog(app, [at('sources/secret.txt')]);
   await button(page, 'Ajouter des fichiers').click();
   await page.getByRole('button', { name: /^7Z/ }).click();

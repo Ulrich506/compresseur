@@ -5,16 +5,16 @@ use std::io::{self, BufReader, Read};
 use std::path::{Path, PathBuf};
 
 use archive_domain::{
-    ArchiveError, ArchiveFormat, ArchiveResult, CompressionLevel, CompressionRequest, ErrorCode, JobPhase,
-    Limits, Verification,
+    ArchiveError, ArchiveFormat, ArchiveResult, CompressionLevel, CompressionRequest, ErrorCode, JobPhase, Limits,
+    Verification,
 };
 use archive_filesystem::{
-    open_source, rename_noclobber, scan_sources, volume_path, JobWorkspace, Scan, ScanKind, ScanOptions,
-    ScannedEntry, VolumeWriter, BUFFER_SIZE,
+    open_source, rename_noclobber, scan_sources, volume_path, JobWorkspace, Scan, ScanKind, ScanOptions, ScannedEntry,
+    VolumeWriter, BUFFER_SIZE,
 };
 use archive_formats::{
-    detect_format, read_archive, write_archive, Action, EntryKind, EntryMeta, Mode, ReadOptions, Source,
-    Visitor, WriteOptions,
+    detect_format, read_archive, write_archive, Action, EntryKind, EntryMeta, Mode, ReadOptions, Source, Visitor,
+    WriteOptions,
 };
 
 use crate::{resolve_destination, JobContext, JobEvent, JobOutcome};
@@ -52,7 +52,9 @@ pub fn compress(request: &CompressionRequest, ctx: &JobContext<'_>) -> ArchiveRe
     });
     // La taille finale est inconnue : on prévient sans refuser à tort.
     if fs_available(&destination).is_some_and(|free| free < scan.total_bytes) {
-        ctx.warn("L'espace libre est inférieur au volume source : l'opération échouera si la compression ne suffit pas.");
+        ctx.warn(
+            "L'espace libre est inférieur au volume source : l'opération échouera si la compression ne suffit pas.",
+        );
     }
 
     let mut workspace = JobWorkspace::create(&ctx.temp_root, ctx.id)?;
@@ -101,7 +103,11 @@ fn threads(request: &CompressionRequest) -> u32 {
         return 1;
     }
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get() as u32);
-    let cap = if request.level == CompressionLevel::Maximum { 2 } else { 4 };
+    let cap = if request.level == CompressionLevel::Maximum {
+        2
+    } else {
+        4
+    };
     cores.min(cap)
 }
 
@@ -144,7 +150,13 @@ fn build_and_publish(
     drop(volumes);
 
     ctx.enter(JobPhase::Verifying);
-    verify(request, ctx, &scan.entries, &sources.checksums.into_inner(), &partials[0])?;
+    verify(
+        request,
+        ctx,
+        &scan.entries,
+        &sources.checksums.into_inner(),
+        &partials[0],
+    )?;
 
     ctx.check()?;
     ctx.enter(JobPhase::Publishing);

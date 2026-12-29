@@ -1,75 +1,75 @@
-# Project Archive — Prototype interactif desktop
+# Project Archive
 
-Prototype visuel et fonctionnel de référence pour **Project Archive**, un futur logiciel indépendant de compression et de décompression de fichiers et de dossiers destiné à être développé avec **Electron, React, TypeScript et Rust**.
+Logiciel de bureau pour compresser et décompresser des fichiers et des dossiers, **entièrement en local** : ni compte, ni télémétrie, ni connexion réseau.
 
-> **Note importante :** ce prototype fonctionne entièrement en local dans le navigateur. Les opérations de compression, de décompression, d’inspection interne d’archives locales et d’ouverture de dossiers sont **simulées** afin de valider l’expérience utilisateur, les flux d’états et l’architecture logicielle. Aucun fichier n’est envoyé vers Internet et aucune archive valide n’est générée tant que le moteur Rust n’est pas intégré.
+| Format | Créer | Ouvrir et extraire | Mot de passe |
+|---|---|---|---|
+| ZIP | oui | oui | AES-256 |
+| TAR.ZST | oui | oui | — |
+| TAR.GZ | oui | oui | — |
+| 7Z | oui | oui | AES-256 |
+| RAR | non (licence) | oui | lecture |
 
-## Espaces fonctionnels
+Détails et limites : [docs/FORMATS.md](docs/FORMATS.md).
 
-1. **Accueil**
-   - **Mode Compresser** : glisser-déposer de fichiers ou dossiers complets (lecture récursive via `webkitGetAsEntry`), sélection par explorateur navigateur, retrait individuel, vidage complet, choix du format (`ZIP`, `TAR.ZST`, `TAR.GZ`, `7Z` + `RAR` affiché comme fonctionnalité ultérieure non opérationnelle), niveaux de compression (`Rapide`, `Équilibré` par défaut, `Maximum`), nom de l’archive, destination cible simulée et estimation.
-   - **Mode Décompresser** : dépôt d’une archive ou chargement d’une archive de démonstration, consultation des métadonnées, explorateur hiérarchique interactif avec cases à cocher tri-états, filtrage, extraction sélective ou complète et gestion explicite des conflits (`Renommer` par défaut sûr, `Ignorer`, `Remplacer` avec avertissement).
-2. **Opérations**
-   - File persistante entre tous les onglets.
-   - États complets : `En attente`, `Analyse`, `En cours`, `Vérification`, `Terminé`, `Annulé`, `Erreur`.
-   - Progression fluide (n’atteint jamais `100 %` avant la fin réelle simulée).
-   - Actions : annuler, consulter les détails, ouvrir le dossier (simulé), recommencer après une erreur.
-3. **Historique**
-   - Stockage local (`localStorage`), recherche, filtres par type/format/état, actualisation, consultation détaillée et suppression individuelle ou globale avec garantie explicite qu’aucun fichier disque n’est supprimé.
-4. **Paramètres**
-   - Général (langue, thème clair/sombre dédié, destination par défaut, comportement après lancement, notifications).
-   - Compression (format et niveau par défaut, conservation de l’arborescence, inclusion des fichiers cachés et dossiers techniques `.git`, `node_modules`, `vendor`, `.config`, `build`, `dist`).
-   - Gestion des ressources (opérations simultanées, parallélisme, répertoire temporaire dédié).
-   - Confidentialité et maintenance (fonctionnement 100 % local, protection des originaux, nettoyage temporaire simulé).
+## Utiliser
 
-## Architecture préparée pour Electron + Rust
+### Installer sous Linux
 
-```text
-src/
-├── types/archive.ts           # Contrats TypeScript dont l'interface ArchiveService
-├── data/demoData.ts           # Données de démonstration séparées de la logique
-├── utils/formatters.ts        # Fonctions pures (tailles, durées, vitesses, arbres)
-├── services/
-│   ├── fileIntake.ts          # Lecture locale des fichiers/dossiers sans exclusions
-│   └── archiveService.ts      # Interface ArchiveService + MockArchiveService
-├── state/ArchiveContext.tsx   # État global persistant (tâches, historique, réglages)
-├── hooks/useArchive.ts        # Hook typé d'accès au contexte
-├── components/                # Composants réutilisables (DropZone, Arbre, Modales...)
-└── pages/                     # HomePage, OperationsPage, HistoryPage, SettingsPage
+- **Ubuntu, Debian** : `sudo apt install ./project-archive-1.0.0-amd64.deb`
+- **Autres** : `chmod +x project-archive-1.0.0-x86_64.AppImage`, puis lancer le fichier.
+
+### Compresser
+
+1. Dans **Accueil**, déposer des fichiers ou des dossiers, ou utiliser les boutons d'ajout.
+2. Choisir le format, le niveau, le nom et la destination. Un mot de passe et un découpage en volumes sont possibles.
+3. **Lancer la compression**. L'archive est relue et vérifiée avant d'apparaître dans la destination.
+
+### Décompresser
+
+1. Passer en mode **Décompresser** et choisir une archive.
+2. Cocher ce qu'il faut extraire, puis choisir la destination et la règle en cas de fichier existant : renommer (par défaut), ignorer ou remplacer.
+3. **Lancer l'extraction**.
+
+**Opérations** montre l'avancement et permet d'annuler. **Historique** garde la trace des opérations ; en effacer une ligne ne supprime aucun fichier.
+
+### Bon à savoir
+
+- Vos fichiers d'origine ne sont jamais modifiés ni supprimés.
+- Les fichiers cachés et les dossiers comme `.git` ou `node_modules` sont inclus par défaut.
+- Un mot de passe oublié est irrécupérable.
+- Fermer l'application pendant une opération propose d'attendre ou d'annuler. Une opération interrompue ne reprend pas : il faut la recommencer.
+
+## Développer
+
+```bash
+npm ci
+npm run setup
+npm run build:worker
+npm run dev
 ```
 
-### Contrat d’abstraction du moteur (`src/types/archive.ts`)
+Il faut Node.js 22.12, Rust 1.93 et un compilateur C et C++.
 
-```typescript
-export interface ArchiveService {
-  inspectArchive(source: File | DemoArchivePreset): Promise<ArchiveInfo>;
-  compress(
-    request: CompressionRequest,
-    onProgress: (update: JobProgressUpdate) => void,
-    signal: AbortSignal
-  ): Promise<JobResult>;
-  extract(
-    request: ExtractionRequest,
-    onProgress: (update: JobProgressUpdate) => void,
-    signal: AbortSignal
-  ): Promise<JobResult>;
-  cancel(jobId: string): Promise<void>;
-  getJobStatus(jobId: string): Promise<JobStatus>;
-}
-```
+| Dossier | Contenu |
+|---|---|
+| `src/` | interface React |
+| `electron/` | processus principal, preload, ressources |
+| `shared/` | types communs |
+| `crates/` | moteur Rust, indépendant d'Electron |
+| `tests/` | tests unitaires, d'intégration et de bout en bout |
+| `scripts/` | compilation, mesures, licences |
+| `mockup/`, `project-archive.zip` | maquette de référence, à ne pas modifier |
 
-Lors du passage à **Electron + Rust**, il suffira de fournir une implémentation `ElectronRustArchiveService` qui communique via IPC (`ipcRenderer.invoke` / flux d’événements) avec un binaire ou module natif Rust (par exemple `zip`, `tar`, `zstd`, `flate2`, `sevenz-rust`), sans modifier les composants React ni l’état UI.
+## Documentation
 
-## Fonctionnalités simulées vs à développer réellement
+- [Architecture](docs/ARCHITECTURE.md) · [Protocole](docs/PROTOCOL.md) · [Décisions](docs/DECISIONS.md)
+- [Formats et limites](docs/FORMATS.md) · [Sécurité](docs/SECURITY.md)
+- [Compilation et distribution](docs/BUILDING.md) · [Tests](docs/TESTING.md) · [Mesures](docs/BENCHMARKS.md)
+- [Dépendances et licences](docs/DEPENDENCIES.md)
+- [Validation finale](docs/VALIDATION.md) · [Audit du prototype](docs/AUDIT_PROTOTYPE.md) · [Étude mobile](docs/MOBILE.md)
+- [Cahier des charges](CAHIER_DES_CHARGES_PROJECT_ARCHIVE_v1.1.md)
 
-| Fonctionnalité | État dans ce prototype | Cible Electron + Rust |
-| --- | --- | --- |
-| Interface desktop, thèmes clair/sombre, navigation | Réel | Réutilisable telle quelle |
-| Lecture des noms, types, tailles et arborescences déposées | Réel (navigateur) | IPC Node/Rust natif (accès chemins complets) |
-| Conservation des fichiers cachés et dossiers techniques | Prise en compte dans l'UI et l'analyse | Parcours disque Rust (`walkdir`) sans exclusions |
-| Compression / Décompression (`ZIP`, `TAR.ZST`, `TAR.GZ`, `7Z`) | Simulé (progression & états réalistes) | Exécution native Rust multi-threadée |
-| Inspection interne d'une archive locale | Arborescence de démonstration simulée | Lecture réelle de l'en-tête et du sommaire central |
-| Support `RAR` | Affiché comme fonctionnalité ultérieure | Décompression via bibliothèque adaptée si retenu |
-| Répertoire temporaire et écriture atomique | Présenté et simulé | Dossier temp OS + renommage atomique après vérification |
-| Ouverture du dossier de destination | Notification simulée | `shell.showItemInFolder` (Electron) |
-| Persistance des réglages et de l’historique | `localStorage` | Fichier de configuration local / SQLite |
+## Licence
+
+[Apache-2.0](LICENSE). La lecture des archives RAR utilise le code UnRAR, soumis à sa propre licence.

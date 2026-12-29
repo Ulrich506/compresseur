@@ -34,7 +34,7 @@ test('file d’attente, annulation et fermeture confirmée (BE-07, BE-08)', asyn
   const space = workspace(t);
   const { at } = space;
   const source = sparse(at, 'creux.bin');
-  const { app, page } = await launch(t, space);
+  const { app, page } = await launch(space);
   await start(page, source, 'premier', at('sortie'));
   await start(page, source, 'second', at('sortie'));
   await progressing(page);
@@ -72,7 +72,7 @@ test('file d’attente, annulation et fermeture confirmée (BE-07, BE-08)', asyn
 test('attendre la fin puis quitter', async (t) => {
   const space = workspace(t);
   const { at } = space;
-  const { app, page } = await launch(t, space);
+  const { app, page } = await launch(space);
   await start(page, sparse(at, 'court.bin', '600M'), 'court', at('sortie'));
   const closed = app.waitForEvent('close');
   await app.evaluate(({ dialog, app: electron }) => {
@@ -88,7 +88,7 @@ test('arrêt brutal : reprise d’un état cohérent (FS-04)', async (t) => {
   const { at } = space;
   const source = sparse(at, 'creux.bin');
   writeFileSync(at('sortie/.project-archive-perso.partial'), 'à l’utilisateur');
-  const first = await launch(t, space);
+  const first = await launch(space);
   await start(first.page, source, 'coupé', at('sortie'));
   await progressing(first.page);
   const worker = first.app.process();
@@ -100,7 +100,7 @@ test('arrêt brutal : reprise d’un état cohérent (FS-04)', async (t) => {
   await new Promise((resolve) => setTimeout(resolve, 500));
   assert.equal(readdirSync(at('sortie')).length, 2, 'un partiel caché subsiste après l’arrêt brutal');
 
-  const { page } = await launch(t, space);
+  const { page } = await launch(space);
   assert.deepEqual(readdirSync(at('sortie')), ['.project-archive-perso.partial'], 'seul le partiel du job est effacé');
   await goTo(page, 'Historique');
   await page.getByRole('cell', { name: 'Erreur' }).waitFor();

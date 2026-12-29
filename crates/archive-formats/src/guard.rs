@@ -28,12 +28,7 @@ struct Current {
 }
 
 impl<'a> Guard<'a> {
-    pub fn new(
-        visitor: &'a mut dyn Visitor,
-        limits: &'a Limits,
-        mode: Mode,
-        archive_bytes: u64,
-    ) -> Self {
+    pub fn new(visitor: &'a mut dyn Visitor, limits: &'a Limits, mode: Mode, archive_bytes: u64) -> Self {
         Self {
             visitor,
             limits,
@@ -71,8 +66,7 @@ impl<'a> Guard<'a> {
         if self.total > self.limits.max_total_bytes {
             return Err(Limits::exceeded("volume décompressé trop important"));
         }
-        if self.total > self.limits.ratio_floor_bytes
-            && self.total / self.archive_bytes.max(1) > self.limits.max_ratio
+        if self.total > self.limits.ratio_floor_bytes && self.total / self.archive_bytes.max(1) > self.limits.max_ratio
         {
             return Err(Limits::exceeded("taux de compression anormal (archive bombe)"));
         }
@@ -138,10 +132,7 @@ impl<'a> Guard<'a> {
     pub fn end_entry(&mut self) -> ArchiveResult<()> {
         let current = self.current.take().expect("entrée courante");
         if current.announced.is_some_and(|size| current.seen != size) {
-            return Err(ArchiveError::corrupted(format!(
-                "« {} » est incomplet",
-                current.path
-            )));
+            return Err(ArchiveError::corrupted(format!("« {} » est incomplet", current.path)));
         }
         if current.read {
             self.visitor.end_entry()?;

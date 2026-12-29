@@ -10,23 +10,28 @@ export const PROJECT = path.resolve(import.meta.dirname, '../..');
 /** Dossier de travail propre au test, effacé à la fin. */
 export function workspace(t) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'pa-e2e-'));
-  for (const name of ['profil', 'sources', 'sortie']) mkdirSync(path.join(root, name));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  return { root, at: (...parts) => path.join(root, ...parts) };
+  for (const name of ['profil', 'sources', 'sortie', 'tmp']) mkdirSync(path.join(root, name));
+  const apps = [];
+  t.after(async () => {
+    await Promise.all(apps.map((app) => app.close().catch(() => {})));
+    rmSync(root, { recursive: true, force: true });
+  });
+  return { root, apps, at: (...parts) => path.join(root, ...parts) };
 }
 
 /**
  * Lance la vraie application sur un profil isolé. Sous Linux, l'affichage est
  * virtuel (ozone headless) : aucune fenêtre n'apparaît à l'écran.
  */
-export async function launch(t, { at }, { env = {}, executablePath } = {}) {
+export async function launch({ at, apps }, { env = {}, executablePath } = {}) {
   const args = [`--user-data-dir=${at('profil')}`];
   if (process.platform === 'linux') args.unshift('--ozone-platform=headless', '--disable-gpu');
   const app = await _electron.launch({
     executablePath: executablePath ?? require('electron'),
     args: executablePath ? args : [PROJECT, ...args],
-    env: { ...process.env, ...env },
+    env: { ...process.env, TMPDIR: at('tmp'), ...env },
   });
+  apps.push(app);
   const errors = [];
   const page = await app.firstWindow();
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
@@ -38,7 +43,6 @@ export async function launch(t, { at }, { env = {}, executablePath } = {}) {
     shell.showItemInFolder = (target) => void globalThis.opened.push(['reveal', target]);
   });
   await page.getByRole('navigation').waitFor();
-  t.after(() => app.close().catch(() => {}));
   return { app, page, errors };
 }
 

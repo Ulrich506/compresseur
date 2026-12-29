@@ -90,20 +90,17 @@ pub fn windows_issue(name: &str) -> Option<&'static str> {
     {
         return Some("caractère interdit sous Windows");
     }
-    let stem = name
-        .split('.')
-        .next()
-        .unwrap_or("")
-        .trim_end()
-        .to_ascii_uppercase();
+    let stem = name.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
     let numbered = |prefix: &str| {
-        stem.strip_prefix(prefix)
-            .is_some_and(|n| matches!(n, "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"))
+        stem.strip_prefix(prefix).is_some_and(|n| {
+            matches!(
+                n,
+                "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+            )
+        })
     };
-    let reserved = matches!(
-        stem.as_str(),
-        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
-    ) || numbered("COM")
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$")
+        || numbered("COM")
         || numbered("LPT");
     reserved.then_some("nom réservé sous Windows")
 }
@@ -113,11 +110,7 @@ pub fn windows_issue(name: &str) -> Option<&'static str> {
 /// Les remontées ne sont admises qu'en tête : `d/x/../..` pourrait sortir si
 /// `x` était lui-même un lien, ce qu'une analyse lexicale ne voit pas.
 pub fn safe_link_target(link_path: &str, target: &str) -> bool {
-    if target.is_empty()
-        || target.contains('\0')
-        || target.starts_with(['/', '\\'])
-        || has_drive_prefix(target)
-    {
+    if target.is_empty() || target.contains('\0') || target.starts_with(['/', '\\']) || has_drive_prefix(target) {
         return false;
     }
     let parent_depth = link_path.matches('/').count();
@@ -176,7 +169,15 @@ mod tests {
 
     #[test]
     fn absolute_drive_and_unc_are_refused() {
-        for raw in ["/etc/passwd", "\\\\srv\\share\\x", "\\x", "C:\\x", "c:/x", "//srv/x", "C:x"] {
+        for raw in [
+            "/etc/passwd",
+            "\\\\srv\\share\\x",
+            "\\x",
+            "C:\\x",
+            "c:/x",
+            "//srv/x",
+            "C:x",
+        ] {
             assert_eq!(norm(raw, ZIP).unwrap_err().code, ErrorCode::UnsafePath, "{raw}");
         }
         assert!(norm("C:\\x", UNIX).is_err());
@@ -197,14 +198,8 @@ mod tests {
 
     #[test]
     fn depth_and_length_are_limited() {
-        assert_eq!(
-            norm(&"a/".repeat(300), ZIP).unwrap_err().code,
-            ErrorCode::LimitExceeded
-        );
-        assert_eq!(
-            norm(&"a".repeat(5000), ZIP).unwrap_err().code,
-            ErrorCode::LimitExceeded
-        );
+        assert_eq!(norm(&"a/".repeat(300), ZIP).unwrap_err().code, ErrorCode::LimitExceeded);
+        assert_eq!(norm(&"a".repeat(5000), ZIP).unwrap_err().code, ErrorCode::LimitExceeded);
     }
 
     #[test]

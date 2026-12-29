@@ -6,8 +6,8 @@ use archive_domain::{ArchiveError, ArchiveResult, CompressionLevel, ErrorCode, L
 use archive_filesystem::{PathRules, ScanKind, ScannedEntry};
 use sevenz_rust2::encoder_options::{AesEncoderOptions, Lzma2Options};
 use sevenz_rust2::{
-    ArchiveEntry, ArchiveReader, ArchiveWriter, EncoderConfiguration, EncoderMethod, EntryDecision, Error,
-    NtTime, Password, SourceReader,
+    ArchiveEntry, ArchiveReader, ArchiveWriter, EncoderConfiguration, EncoderMethod, EntryDecision, Error, NtTime,
+    Password, SourceReader,
 };
 
 use crate::{
@@ -95,8 +95,8 @@ pub fn read(input: Input, options: &ReadOptions<'_>, guard: &mut Guard<'_>) -> A
     let password = options
         .password
         .map_or_else(Password::empty, |p| Password::new(p.expose()));
-    let mut reader = ArchiveReader::new_with_memory_limit(input, password, DECODER_MEMORY_KIB)
-        .map_err(|e| map_error(e, given))?;
+    let mut reader =
+        ArchiveReader::new_with_memory_limit(input, password, DECODER_MEMORY_KIB).map_err(|e| map_error(e, given))?;
     // Un seul fil de décodage : la mémoire reste bornée par la limite ci-dessus.
     reader.set_thread_count(1);
     let archive = reader.archive();

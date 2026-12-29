@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { launch, workspace } from './helpers.mjs';
 
 test('réglages de sécurité Electron', async (t) => {
-  const { app, page } = await launch(t, workspace(t));
+  const { app, page } = await launch(workspace(t));
 
   await t.test('préférences de la fenêtre', async () => {
     const prefs = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences());

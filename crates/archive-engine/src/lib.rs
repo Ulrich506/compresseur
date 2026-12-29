@@ -51,8 +51,8 @@ fn resolve_destination(raw: &str) -> ArchiveResult<PathBuf> {
     if !path.is_absolute() {
         return Err(invalid("le chemin n'est pas absolu"));
     }
-    let resolved = std::fs::canonicalize(path)
-        .map_err(|e| invalid("il est introuvable ou inaccessible").with_details(e))?;
+    let resolved =
+        std::fs::canonicalize(path).map_err(|e| invalid("il est introuvable ou inaccessible").with_details(e))?;
     if !resolved.is_dir() {
         return Err(invalid("ce n'est pas un dossier"));
     }

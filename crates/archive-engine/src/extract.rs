@@ -4,16 +4,12 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use archive_domain::{
-    ArchiveError, ArchiveResult, ConflictPolicy, ErrorCode, ExtractionRequest, JobPhase, Limits,
-};
+use archive_domain::{ArchiveError, ArchiveResult, ConflictPolicy, ErrorCode, ExtractionRequest, JobPhase, Limits};
 use archive_filesystem::{
-    ensure_dir_within, normalize_entry_path, numbered_name, rename_noclobber, rename_replace,
-    safe_link_target, JobWorkspace, PathRules, VolumeReader,
+    ensure_dir_within, normalize_entry_path, numbered_name, rename_noclobber, rename_replace, safe_link_target,
+    JobWorkspace, PathRules, VolumeReader,
 };
-use archive_formats::{
-    detect_format, read_archive, Action, EntryKind, EntryMeta, Mode, ReadOptions, Visitor,
-};
+use archive_formats::{detect_format, read_archive, Action, EntryKind, EntryMeta, Mode, ReadOptions, Visitor};
 
 use crate::compress::fs_available;
 use crate::{resolve_destination, JobContext, JobEvent, JobOutcome};
@@ -46,7 +42,10 @@ pub fn extract(request: &ExtractionRequest, ctx: &JobContext<'_>) -> ArchiveResu
     let selection = match &request.selected_entries {
         None => None,
         Some(paths) if paths.is_empty() => {
-            return Err(ArchiveError::new(ErrorCode::InvalidRequest, "Aucun élément sélectionné."))
+            return Err(ArchiveError::new(
+                ErrorCode::InvalidRequest,
+                "Aucun élément sélectionné.",
+            ))
         }
         Some(paths) => Some(paths.iter().cloned().collect::<HashSet<_>>()),
     };
@@ -110,7 +109,9 @@ pub fn extract(request: &ExtractionRequest, ctx: &JobContext<'_>) -> ArchiveResu
             overwritten: 0,
             roots: Vec::new(),
         };
-        publisher.publish_dir("", "").map_err(|e| publisher.explain(e, stage.files))?;
+        publisher
+            .publish_dir("", "")
+            .map_err(|e| publisher.explain(e, stage.files))?;
         Ok((summary.verification, stage.files, stage.folders, publisher.finish()))
     })();
     workspace.cleanup();
@@ -212,7 +213,8 @@ impl Stage<'_> {
     fn report_unmatched(&self) {
         let Some(selection) = &self.selection else { return };
         for path in selection.difference(&self.matched) {
-            self.ctx.warn(format!("Élément sélectionné absent de l'archive : {path}"));
+            self.ctx
+                .warn(format!("Élément sélectionné absent de l'archive : {path}"));
         }
     }
 
@@ -220,12 +222,21 @@ impl Stage<'_> {
     fn target(&self, path: &str) -> ArchiveResult<PathBuf> {
         let checked = normalize_entry_path(path, self.limits, PathRules::for_host(false))?;
         if checked != path {
-            return Err(ArchiveError::new(ErrorCode::UnsafePath, "Chemin dangereux dans l'archive."));
+            return Err(ArchiveError::new(
+                ErrorCode::UnsafePath,
+                "Chemin dangereux dans l'archive.",
+            ));
         }
         let name = path.rsplit('/').next().unwrap_or(path);
         ensure_dir_within(self.root, parent_of(path))
             .map(|dir| dir.join(name))
-            .map_err(|e| if e.code == ErrorCode::UnsafePath { duplicate(path) } else { e })
+            .map_err(|e| {
+                if e.code == ErrorCode::UnsafePath {
+                    duplicate(path)
+                } else {
+                    e
+                }
+            })
     }
 
     fn link_hard(&mut self, path: &str, raw_target: &str) -> ArchiveResult<()> {
@@ -295,8 +306,13 @@ impl Visitor for Stage<'_> {
         });
         match &meta.kind {
             EntryKind::Dir => {
-                ensure_dir_within(self.root, path)
-                    .map_err(|e| if e.code == ErrorCode::UnsafePath { duplicate(path) } else { e })?;
+                ensure_dir_within(self.root, path).map_err(|e| {
+                    if e.code == ErrorCode::UnsafePath {
+                        duplicate(path)
+                    } else {
+                        e
+                    }
+                })?;
                 self.folders += 1;
             }
             EntryKind::File => {
@@ -408,10 +424,13 @@ fn join(parent: &str, name: &str) -> String {
 
 fn count_files(path: &Path) -> u64 {
     match fs::read_dir(path) {
-        Ok(children) => children.flatten().map(|c| match c.file_type() {
-            Ok(t) if t.is_dir() => count_files(&c.path()),
-            _ => 1,
-        }).sum(),
+        Ok(children) => children
+            .flatten()
+            .map(|c| match c.file_type() {
+                Ok(t) if t.is_dir() => count_files(&c.path()),
+                _ => 1,
+            })
+            .sum(),
         Err(_) => 1,
     }
 }
@@ -441,7 +460,10 @@ impl Publisher<'_> {
         let target = dest_dir.join(name);
         let fail = |e| ArchiveError::io("Publication", e);
         match rename_noclobber(source, &target) {
-            Ok(()) => return Ok(self.record(staged_path, target)),
+            Ok(()) => {
+                self.record(staged_path, target);
+                return Ok(());
+            }
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
             // Certains systèmes signalent ainsi un dossier existant.
             Err(e) if e.kind() == io::ErrorKind::DirectoryNotEmpty => {}
@@ -479,11 +501,16 @@ impl Publisher<'_> {
             match rename_noclobber(source, &target) {
                 Ok(()) => {
                     self.renamed += 1;
-                    self.ctx.warn(format!("Renommé pour éviter un conflit : {shown} → {candidate}"));
+                    self.ctx
+                        .warn(format!("Renommé pour éviter un conflit : {shown} → {candidate}"));
                     self.record(staged_path, target);
                     return Ok(());
                 }
-                Err(e) if matches!(e.kind(), io::ErrorKind::AlreadyExists | io::ErrorKind::DirectoryNotEmpty) => {}
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        io::ErrorKind::AlreadyExists | io::ErrorKind::DirectoryNotEmpty
+                    ) => {}
                 Err(e) => return Err(fail(e)),
             }
         }
@@ -500,7 +527,9 @@ impl Publisher<'_> {
             .dirs
             .range(prefix.clone()..)
             .take_while(|(path, _)| path.starts_with(&prefix));
-        let mut found: Vec<_> = children.map(|(path, meta)| (target.join(&path[prefix.len()..]), *meta)).collect();
+        let mut found: Vec<_> = children
+            .map(|(path, meta)| (target.join(&path[prefix.len()..]), *meta))
+            .collect();
         if let Some(meta) = self.dirs.get(staged_path) {
             found.insert(0, (target.clone(), *meta));
         }

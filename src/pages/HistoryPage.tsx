@@ -71,7 +71,7 @@ export function HistoryPage() {
         <button
           type="button"
           onClick={() => toggleSort(key)}
-          className="inline-flex items-center gap-1 font-medium hover:text-slate-900 dark:hover:text-[#E6ECF2] cursor-pointer"
+          className="inline-flex items-center gap-1 font-[inherit] hover:text-slate-900 dark:hover:text-[#E6ECF2] cursor-pointer"
         >
           {label}
           <Icon className={`w-3 h-3 ${active ? '' : 'invisible'}`} aria-hidden="true" />

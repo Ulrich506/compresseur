@@ -87,7 +87,10 @@ pub fn run() -> ExitCode {
         sequence: AtomicU64::new(0),
         cancel: cancel.clone(),
     };
-    emitter.send("job_started", json!({ "operation": start.operation, "pid": std::process::id() }));
+    emitter.send(
+        "job_started",
+        json!({ "operation": start.operation, "pid": std::process::id() }),
+    );
 
     let result = catch_unwind(AssertUnwindSafe(|| execute(start, &cancel, &emitter)))
         .unwrap_or_else(|_| Err(ArchiveError::new(ErrorCode::Internal, "Erreur interne du moteur.")));
@@ -101,7 +104,10 @@ pub fn run() -> ExitCode {
             ExitCode::from(EXIT_CANCELLED)
         }
         Err(e) => {
-            emitter.send("job_failed", json!({ "status": JobStatus::Error, "error": error_json(&e) }));
+            emitter.send(
+                "job_failed",
+                json!({ "status": JobStatus::Error, "error": error_json(&e) }),
+            );
             ExitCode::from(EXIT_FAILED)
         }
     }
@@ -111,14 +117,11 @@ pub fn run() -> ExitCode {
 fn listen_for_cancel(job_id: Uuid, cancel: Arc<AtomicBool>) {
     std::thread::spawn(move || {
         let mut input = io::stdin().lock();
-        loop {
-            match read_line(&mut input) {
-                Ok(Some(line)) => match parse_command(&line) {
-                    Ok(JobCommand::Cancel(id)) if id == job_id => break,
-                    Ok(_) => eprintln!("message ignoré : il ne concerne pas ce job"),
-                    Err(_) => eprintln!("message ignoré : format invalide"),
-                },
-                Ok(None) | Err(_) => break,
+        while let Ok(Some(line)) = read_line(&mut input) {
+            match parse_command(&line) {
+                Ok(JobCommand::Cancel(id)) if id == job_id => break,
+                Ok(_) => eprintln!("message ignoré : il ne concerne pas ce job"),
+                Err(_) => eprintln!("message ignoré : format invalide"),
             }
         }
         cancel.store(true, Ordering::Relaxed);
@@ -130,7 +133,11 @@ fn parse<T: DeserializeOwned>(request: Value) -> ArchiveResult<T> {
         // Une valeur mal typée pourrait être un mot de passe : sa citation est retirée.
         let text = e.to_string();
         let safe = text.split(['"', '`']).step_by(2).collect::<Vec<_>>().join("…");
-        ArchiveError::new(ErrorCode::InvalidRequest, "La demande transmise au moteur est invalide.").with_details(safe)
+        ArchiveError::new(
+            ErrorCode::InvalidRequest,
+            "La demande transmise au moteur est invalide.",
+        )
+        .with_details(safe)
     })
 }
 
@@ -142,7 +149,10 @@ fn execute(start: StartJob, cancel: &AtomicBool, emitter: &Emitter) -> ArchiveRe
     let sink = |event| emitter.event(event);
     let temp = start.temp_directory.unwrap_or_else(default_temp);
     if !temp.is_absolute() {
-        return Err(ArchiveError::new(ErrorCode::InvalidRequest, "Le répertoire temporaire n'est pas un chemin absolu."));
+        return Err(ArchiveError::new(
+            ErrorCode::InvalidRequest,
+            "Le répertoire temporaire n'est pas un chemin absolu.",
+        ));
     }
     let ctx = JobContext::new(start.job_id, temp, cancel, &sink);
     let completed = json!({ "status": JobStatus::Completed, "progress": 100 });
@@ -159,7 +169,9 @@ fn execute(start: StartJob, cancel: &AtomicBool, emitter: &Emitter) -> ArchiveRe
         Operation::Inspect => merge(json!({ "archive": inspect(&parse(start.request)?, &ctx)? })),
         Operation::AnalyzeSources => merge(json!({ "analysis": analyze_sources(&parse(start.request)?, &ctx)? })),
     };
-    if start.operation == Operation::Inspect && serde_json::to_vec(&fields).is_ok_and(|v| v.len() > MAX_LINE_BYTES - 1024) {
+    if start.operation == Operation::Inspect
+        && serde_json::to_vec(&fields).is_ok_and(|v| v.len() > MAX_LINE_BYTES - 1024)
+    {
         return Err(Limits::exceeded("arborescence trop grande pour être affichée"));
     }
     Ok(fields)

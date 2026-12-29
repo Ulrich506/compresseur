@@ -12,3 +12,4 @@ test-results/
 electron/resources/binaries/
 electron/dist/
 .toolchain/
+THIRD_PARTY_LICENSES.txt

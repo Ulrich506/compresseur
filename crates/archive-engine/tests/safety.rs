@@ -45,15 +45,24 @@ fn targz(path: &Path, entries: &[Vec<u8>]) {
 
 fn refused(bench: &Bench, archive: &Path) -> ArchiveError {
     let out = bench.dst.join("o");
-    let error = bench.extract(&bench.extraction(archive, &out)).expect_err("aurait dû être refusé");
+    let error = bench
+        .extract(&bench.extraction(archive, &out))
+        .expect_err("aurait dû être refusé");
     assert_eq!(fs::read_dir(&out).unwrap().count(), 0, "rien ne doit être publié");
     bench.assert_clean(&out);
     error
 }
 
 const HOSTILE: [&str; 9] = [
-    "../evasion", "a/../../evasion", "/tmp/evasion", "..\\evasion", "a\\..\\..\\evasion", "C:\\evasion",
-    "\\\\serveur\\partage\\x", "a/..\\../evasion", "c:/evasion",
+    "../evasion",
+    "a/../../evasion",
+    "/tmp/evasion",
+    "..\\evasion",
+    "a\\..\\..\\evasion",
+    "C:\\evasion",
+    "\\\\serveur\\partage\\x",
+    "a/..\\../evasion",
+    "c:/evasion",
 ];
 
 #[test]
@@ -77,14 +86,17 @@ fn links_leaving_the_destination_are_not_created() {
     let bench = Bench::new();
     let archive = bench.src.join("a.tar.gz");
     let link = |name, target| tar_entry(name, tar::EntryType::Symlink, target, b"");
-    targz(&archive, &[
-        tar_entry("ok.txt", tar::EntryType::Regular, "", b"ok"),
-        link("abs", "/etc/passwd"),
-        link("d/haut", "../../x"),
-        link("bon", "ok.txt"),
-        tar_entry("dur", tar::EntryType::Link, "ok.txt", b""),
-        tar_entry("fifo", tar::EntryType::Fifo, "", b""),
-    ]);
+    targz(
+        &archive,
+        &[
+            tar_entry("ok.txt", tar::EntryType::Regular, "", b"ok"),
+            link("abs", "/etc/passwd"),
+            link("d/haut", "../../x"),
+            link("bon", "ok.txt"),
+            tar_entry("dur", tar::EntryType::Link, "ok.txt", b""),
+            tar_entry("fifo", tar::EntryType::Fifo, "", b""),
+        ],
+    );
     let out = bench.dst.join("liens");
     bench.extract(&bench.extraction(&archive, &out)).unwrap();
     let found: Vec<_> = snapshot(&out).into_keys().collect();
@@ -92,7 +104,13 @@ fn links_leaving_the_destination_are_not_created() {
     assert_eq!(bench.warnings().len(), 3);
 
     // Écriture à travers un lien fourni par l'archive elle-même.
-    targz(&archive, &[link("piege", "."), tar_entry("piege/x", tar::EntryType::Regular, "", b"mal")]);
+    targz(
+        &archive,
+        &[
+            link("piege", "."),
+            tar_entry("piege/x", tar::EntryType::Regular, "", b"mal"),
+        ],
+    );
     assert_eq!(refused(&bench, &archive).code, ErrorCode::DuplicateEntry);
     // Lien physique vers l'extérieur.
     targz(&archive, &[tar_entry("x", tar::EntryType::Link, "/etc/hostname", b"")]);
@@ -124,7 +142,10 @@ fn existing_symlink_in_destination_is_never_followed() {
 fn conflict_policies_are_applied() {
     let bench = Bench::new();
     let archive = bench.src.join("a.zip");
-    zip_with(&archive, &[("d/a.txt", b"neuf"), ("d/b.txt", b"neuf"), ("c.tar.gz", b"neuf")]);
+    zip_with(
+        &archive,
+        &[("d/a.txt", b"neuf"), ("d/b.txt", b"neuf"), ("c.tar.gz", b"neuf")],
+    );
     let prepare = |name: &str, policy| {
         let out = bench.dst.join(name);
         fs::create_dir_all(out.join("d")).unwrap();
@@ -137,17 +158,32 @@ fn conflict_policies_are_applied() {
     let read = |out: &Path, name: &str| fs::read_to_string(out.join(name)).unwrap();
 
     let (done, out) = prepare("renommer", ConflictPolicy::Rename);
-    assert_eq!((done.renamed_count, done.skipped_count, done.overwritten_count), (2, 0, 0));
-    assert_eq!((read(&out, "d/a.txt"), read(&out, "d/a-2.txt")), ("ancien".into(), "neuf".into()));
-    assert_eq!((read(&out, "d/b.txt"), read(&out, "c-2.tar.gz")), ("neuf".into(), "neuf".into()));
+    assert_eq!(
+        (done.renamed_count, done.skipped_count, done.overwritten_count),
+        (2, 0, 0)
+    );
+    assert_eq!(
+        (read(&out, "d/a.txt"), read(&out, "d/a-2.txt")),
+        ("ancien".into(), "neuf".into())
+    );
+    assert_eq!(
+        (read(&out, "d/b.txt"), read(&out, "c-2.tar.gz")),
+        ("neuf".into(), "neuf".into())
+    );
 
     let (done, out) = prepare("ignorer", ConflictPolicy::Skip);
     assert_eq!((done.renamed_count, done.skipped_count), (0, 2));
-    assert_eq!((read(&out, "d/a.txt"), read(&out, "d/b.txt")), ("ancien".into(), "neuf".into()));
+    assert_eq!(
+        (read(&out, "d/a.txt"), read(&out, "d/b.txt")),
+        ("ancien".into(), "neuf".into())
+    );
 
     let (done, out) = prepare("remplacer", ConflictPolicy::Overwrite);
     assert_eq!(done.overwritten_count, 2);
-    assert_eq!((read(&out, "d/a.txt"), read(&out, "c.tar.gz")), ("neuf".into(), "neuf".into()));
+    assert_eq!(
+        (read(&out, "d/a.txt"), read(&out, "c.tar.gz")),
+        ("neuf".into(), "neuf".into())
+    );
     assert_eq!(fs::read_dir(out.join("d")).unwrap().count(), 2);
 }
 
@@ -171,7 +207,9 @@ fn existing_archive_is_never_overwritten() {
     let bench = Bench::new();
     fs::write(bench.src.join("a"), "1").unwrap();
     fs::write(bench.dst.join("archive.zip"), "précieux").unwrap();
-    let error = bench.compress(&bench.request(ArchiveFormat::Zip, &[&bench.src.join("a")])).unwrap_err();
+    let error = bench
+        .compress(&bench.request(ArchiveFormat::Zip, &[&bench.src.join("a")]))
+        .unwrap_err();
     assert_eq!(error.code, ErrorCode::FileExists);
     assert_eq!(fs::read_to_string(bench.dst.join("archive.zip")).unwrap(), "précieux");
 }
@@ -209,7 +247,13 @@ fn bombs_are_stopped_during_real_extraction() {
     let mut archives: Vec<PathBuf> = Vec::new();
     for format in CREATABLE {
         fs::write(bench.src.join("zeros"), &zeros).unwrap();
-        archives.push(bench.compress(&bench.request(format, &[&bench.src.join("zeros")])).unwrap().output_path.into());
+        archives.push(
+            bench
+                .compress(&bench.request(format, &[&bench.src.join("zeros")]))
+                .unwrap()
+                .output_path
+                .into(),
+        );
     }
     let out = bench.dst.join("o");
     for archive in &archives {
@@ -222,7 +266,13 @@ fn bombs_are_stopped_during_real_extraction() {
         };
         assert_eq!(check(&|l| l.max_total_bytes = 1_000_000), ErrorCode::LimitExceeded);
         assert_eq!(check(&|l| l.max_entry_bytes = 1_000_000), ErrorCode::LimitExceeded);
-        assert_eq!(check(&|l| { l.ratio_floor_bytes = 1_000_000; l.max_ratio = 50 }), ErrorCode::LimitExceeded);
+        assert_eq!(
+            check(&|l| {
+                l.ratio_floor_bytes = 1_000_000;
+                l.max_ratio = 50
+            }),
+            ErrorCode::LimitExceeded
+        );
         // Un seuil ne peut pas être désactivé en silence.
         assert_eq!(check(&|l| l.max_total_bytes = 0), ErrorCode::InvalidRequest);
     }
@@ -239,10 +289,13 @@ fn oversized_tar_metadata_is_refused() {
     let bench = Bench::new();
     let archive = bench.src.join("a.tar.gz");
     let long = vec![b'a'; 20 * 1024 * 1024];
-    targz(&archive, &[
-        tar_entry("././@LongLink", tar::EntryType::GNULongName, "", &long),
-        tar_entry("x", tar::EntryType::Regular, "", b"1"),
-    ]);
+    targz(
+        &archive,
+        &[
+            tar_entry("././@LongLink", tar::EntryType::GNULongName, "", &long),
+            tar_entry("x", tar::EntryType::Regular, "", b"1"),
+        ],
+    );
     assert_eq!(refused(&bench, &archive).code, ErrorCode::LimitExceeded);
 }
 
@@ -264,7 +317,9 @@ fn damaged_and_truncated_archives_are_never_reported_as_valid() {
         let bench = Bench::new();
         fs::write(bench.src.join("a"), noise(400_000)).unwrap();
         fs::write(bench.src.join("b"), "texte".repeat(1000)).unwrap();
-        let made = bench.compress(&bench.request(format, &[&bench.src.join("a"), &bench.src.join("b")])).unwrap();
+        let made = bench
+            .compress(&bench.request(format, &[&bench.src.join("a"), &bench.src.join("b")]))
+            .unwrap();
         let good = fs::read(&made.output_path).unwrap();
         let broken = bench.src.join("casse");
         let mut damaged = good.clone();
@@ -273,7 +328,11 @@ fn damaged_and_truncated_archives_are_never_reported_as_valid() {
         // Somme de contrôle finale du flux (CRC32 gzip, XXH64 zstd).
         let last = good.len() - if format == ArchiveFormat::TarGz { 6 } else { 2 };
         trailer[last] ^= 0xFF;
-        let mut cases = vec![damaged, good[..good.len() - 5].to_vec(), good[..good.len() / 3].to_vec()];
+        let mut cases = vec![
+            damaged,
+            good[..good.len() - 5].to_vec(),
+            good[..good.len() / 3].to_vec(),
+        ];
         if matches!(format, ArchiveFormat::TarGz | ArchiveFormat::TarZst) {
             cases.push(trailer);
         }
@@ -290,7 +349,9 @@ fn missing_zstd_checksum_is_not_presented_as_verified() {
     let bench = Bench::new();
     let archive = bench.src.join("a.tar.zst");
     let mut encoder = zstd::Encoder::new(fs::File::create(&archive).unwrap(), 1).unwrap();
-    encoder.write_all(&tar_entry("x", tar::EntryType::Regular, "", b"1")).unwrap();
+    encoder
+        .write_all(&tar_entry("x", tar::EntryType::Regular, "", b"1"))
+        .unwrap();
     encoder.write_all(&[0; 1024]).unwrap();
     encoder.finish().unwrap();
     let out = bench.dst.join("o");
@@ -305,9 +366,15 @@ fn format_is_detected_from_content() {
     zip_with(&fake, &[("a", b"1")]);
     assert_eq!(bench.inspect(&fake).unwrap().format, ArchiveFormat::Zip);
     fs::write(bench.src.join("faux.zip"), "pas une archive").unwrap();
-    assert_eq!(bench.inspect(&bench.src.join("faux.zip")).unwrap_err().code, ErrorCode::UnsupportedFormat);
+    assert_eq!(
+        bench.inspect(&bench.src.join("faux.zip")).unwrap_err().code,
+        ErrorCode::UnsupportedFormat
+    );
     fs::write(bench.src.join("vide.zip"), "").unwrap();
-    assert_eq!(bench.inspect(&bench.src.join("vide.zip")).unwrap_err().code, ErrorCode::UnsupportedFormat);
+    assert_eq!(
+        bench.inspect(&bench.src.join("vide.zip")).unwrap_err().code,
+        ErrorCode::UnsupportedFormat
+    );
     let gz = bench.src.join("texte.gz");
     let mut encoder = flate2::write::GzEncoder::new(fs::File::create(&gz).unwrap(), flate2::Compression::fast());
     encoder.write_all(&[b'a'; 5000]).unwrap();
@@ -366,7 +433,11 @@ fn a_source_that_shrinks_is_detected() {
             }
         };
         let ctx = JobContext::new(uuid::Uuid::new_v4(), bench.tmp.clone(), &bench.cancel, &sink);
-        assert_eq!(compress(&request, &ctx).unwrap_err().code, ErrorCode::SourceChanged, "{format:?}");
+        assert_eq!(
+            compress(&request, &ctx).unwrap_err().code,
+            ErrorCode::SourceChanged,
+            "{format:?}"
+        );
         bench.assert_clean(&bench.dst);
         assert_eq!(fs::read_dir(&bench.dst).unwrap().count(), 0);
     }

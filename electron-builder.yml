@@ -1,0 +1,61 @@
+appId: com.project-archive
+productName: Project Archive
+directories:
+  output: dist-electron
+  buildResources: electron/resources
+files:
+  - dist/**/*
+  - electron/dist/**/*
+  - package.json
+extraResources:
+  - from: electron/resources/binaries
+    to: binaries
+  - from: electron/resources/icon.png
+    to: icon.png
+  - from: THIRD_PARTY_LICENSES.txt
+    to: THIRD_PARTY_LICENSES.txt
+  - from: LICENSE
+    to: LICENSE.txt
+asar: true
+electronLanguages: [fr, en-US]
+# Aucune compilation de module natif : l'application n'en contient pas.
+npmRebuild: false
+toolsets:
+  # Lanceur statique : l'AppImage n'exige plus libfuse2, absente d'Ubuntu récent.
+  appimage: 1.0.3
+# Durcissement du binaire Electron (section 9.4).
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+linux:
+  target: [AppImage, deb]
+  syncDesktopName: true
+  category: Utility
+  icon: electron/resources/icons
+  executableName: project-archive
+  maintainer: Project Archive Team <maintainer@project-archive.invalid>
+  synopsis: Compression et décompression locales
+  artifactName: ${name}-${version}-${arch}.${ext}
+win:
+  target: [nsis, portable]
+  icon: electron/resources/icon.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  artifactName: ${name}-${version}-installateur.${ext}
+portable:
+  artifactName: ${name}-${version}-portable.${ext}
+mac:
+  target: [dmg, zip]
+  icon: electron/resources/icon.png
+  category: public.app-category.utilities
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: electron/resources/entitlements.mac.plist
+  entitlementsInherit: electron/resources/entitlements.mac.plist
+  binaries:
+    - Contents/Resources/binaries/archive-worker

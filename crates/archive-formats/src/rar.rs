@@ -260,8 +260,7 @@ pub fn read(path: &Path, options: &ReadOptions<'_>, guard: &mut Guard<'_>) -> Ar
             return Err(code_error(code, given, encrypted));
         }
         if let Some(target) = context.link.take() {
-            let target =
-                String::from_utf8(target).map_err(|_| ArchiveError::corrupted("cible de lien illisible"))?;
+            let target = String::from_utf8(target).map_err(|_| ArchiveError::corrupted("cible de lien illisible"))?;
             meta.kind = EntryKind::Symlink(Some(target));
             context.guard.entry(&name, rules, meta)?;
             context.guard.skip_entry();

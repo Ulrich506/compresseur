@@ -9,8 +9,8 @@ use zip::write::{ExtendedFileOptions, FileOptions};
 use zip::{AesMode, CompressionMethod, ExtraField, ZipArchive, ZipWriter};
 
 use crate::{
-    password_error, read_link_target, write_error, Action, EntryKind, EntryMeta, Guard, Input, Mode,
-    Output, ReadOptions, ReadSummary, Source, WriteOptions,
+    password_error, read_link_target, write_error, Action, EntryKind, EntryMeta, Guard, Input, Mode, Output,
+    ReadOptions, ReadSummary, Source, WriteOptions,
 };
 
 /// Au-delà, l'entrée utilise les champs ZIP64. Marge pour les données
@@ -67,7 +67,11 @@ fn announced_entries(input: &mut Input) -> io::Result<Option<u64>> {
         return Ok(Some(u64::from(count)));
     }
     // ZIP64 : le localisateur (20 octets) précède et donne la position de l'index.
-    let Some(locator) = at.checked_sub(20).map(|l| &tail[l..at]).filter(|l| l.starts_with(b"PK\x06\x07")) else {
+    let Some(locator) = at
+        .checked_sub(20)
+        .map(|l| &tail[l..at])
+        .filter(|l| l.starts_with(b"PK\x06\x07"))
+    else {
         return Ok(Some(u64::from(count)));
     };
     let offset = u64::from_le_bytes(locator[8..16].try_into().expect("8 octets"));
@@ -167,9 +171,7 @@ pub fn read(mut input: Input, options: &ReadOptions<'_>, guard: &mut Guard<'_>) 
             }
         };
         if is_link {
-            let target = read_link_target(&mut file).map_err(|e| {
-                if encrypted { password_error(true) } else { e }
-            })?;
+            let target = read_link_target(&mut file).map_err(|e| if encrypted { password_error(true) } else { e })?;
             meta.kind = EntryKind::Symlink(Some(target));
             guard.entry(&name, rules, meta)?;
             guard.skip_entry();
@@ -183,9 +185,8 @@ pub fn read(mut input: Input, options: &ReadOptions<'_>, guard: &mut Guard<'_>) 
     }
     let mut warnings = std::mem::take(&mut guard.warnings);
     if legacy_crypto {
-        warnings.push(
-            "Cette archive utilise l'ancien chiffrement ZipCrypto, qui n'est plus une protection fiable.".into(),
-        );
+        warnings
+            .push("Cette archive utilise l'ancien chiffrement ZipCrypto, qui n'est plus une protection fiable.".into());
     }
     Ok(ReadSummary {
         verification: Verification::Passed,
@@ -222,7 +223,10 @@ pub fn write(
                 file_options = file_options.last_modified_time(date);
             }
             // Horodatage UTC à la seconde, limité à 2038 par le format.
-            let seconds = modified.duration_since(UNIX_EPOCH).ok().and_then(|d| i32::try_from(d.as_secs()).ok());
+            let seconds = modified
+                .duration_since(UNIX_EPOCH)
+                .ok()
+                .and_then(|d| i32::try_from(d.as_secs()).ok());
             if let Some(seconds) = seconds {
                 file_options = file_options
                     .with_extended_timestamp(Some(seconds as u32), None, None)

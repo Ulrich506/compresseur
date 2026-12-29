@@ -20,8 +20,7 @@ use std::path::Path;
 use std::time::SystemTime;
 
 use archive_domain::{
-    ArchiveError, ArchiveFormat, ArchiveResult, CompressionLevel, ErrorCode, Limits, Secret,
-    Verification,
+    ArchiveError, ArchiveFormat, ArchiveResult, CompressionLevel, ErrorCode, Limits, Secret, Verification,
 };
 use archive_filesystem::{ScannedEntry, VolumeReader, VolumeWriter, BUFFER_SIZE};
 
@@ -95,8 +94,7 @@ pub fn detect_format(path: &Path) -> ArchiveResult<ArchiveFormat> {
     let volumes = VolumeReader::open(path)?;
     let mut head = [0u8; 16];
     let mut filled = 0;
-    let mut file = File::open(volumes.first_path())
-        .map_err(|e| ArchiveError::io("Ouverture de l'archive", e))?;
+    let mut file = File::open(volumes.first_path()).map_err(|e| ArchiveError::io("Ouverture de l'archive", e))?;
     while filled < head.len() {
         match file.read(&mut head[filled..]) {
             Ok(0) => break,
@@ -160,9 +158,7 @@ pub fn write_archive(
     let output = BufWriter::with_capacity(BUFFER_SIZE, output);
     let output = match format {
         ArchiveFormat::Zip => zip_format::write(output, entries, source, options)?,
-        ArchiveFormat::TarGz | ArchiveFormat::TarZst => {
-            tarball::write(output, format, entries, source, options)?
-        }
+        ArchiveFormat::TarGz | ArchiveFormat::TarZst => tarball::write(output, format, entries, source, options)?,
         ArchiveFormat::SevenZip => seven_zip::write(output, entries, source, options)?,
         ArchiveFormat::Rar => {
             return Err(ArchiveError::new(
@@ -173,9 +169,7 @@ pub fn write_archive(
     };
     let mut output = output;
     output.flush().map_err(write_error)?;
-    let volumes = output
-        .into_inner()
-        .map_err(|e| write_error(e.into_error()))?;
+    let volumes = output.into_inner().map_err(|e| write_error(e.into_error()))?;
     volumes.sync().map_err(write_error)?;
     Ok(volumes)
 }

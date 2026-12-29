@@ -79,11 +79,7 @@ impl ArchiveError {
     }
 
     pub fn corrupted(details: impl fmt::Display) -> Self {
-        Self::new(
-            ErrorCode::CorruptedArchive,
-            "L'archive est endommagée ou incomplète.",
-        )
-        .with_details(details)
+        Self::new(ErrorCode::CorruptedArchive, "L'archive est endommagée ou incomplète.").with_details(details)
     }
 
     pub fn is_cancelled(&self) -> bool {
@@ -97,20 +93,13 @@ impl ArchiveError {
             return inner.clone();
         }
         let (code, message) = match err.kind() {
-            io::ErrorKind::NotFound => (
-                ErrorCode::SourceNotFound,
-                format!("{action} : élément introuvable."),
-            ),
-            io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => (
-                ErrorCode::PermissionDenied,
-                format!("{action} : permission refusée."),
-            ),
-            io::ErrorKind::StorageFull
-            | io::ErrorKind::QuotaExceeded
-            | io::ErrorKind::FileTooLarge => (
-                ErrorCode::DiskFull,
-                format!("{action} : espace disque insuffisant."),
-            ),
+            io::ErrorKind::NotFound => (ErrorCode::SourceNotFound, format!("{action} : élément introuvable.")),
+            io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => {
+                (ErrorCode::PermissionDenied, format!("{action} : permission refusée."))
+            }
+            io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded | io::ErrorKind::FileTooLarge => {
+                (ErrorCode::DiskFull, format!("{action} : espace disque insuffisant."))
+            }
             io::ErrorKind::AlreadyExists => (
                 ErrorCode::FileExists,
                 format!("{action} : un élément du même nom existe déjà."),
@@ -161,10 +150,7 @@ mod tests {
     #[test]
     fn io_errors_are_classified() {
         let denied = io::Error::from(io::ErrorKind::PermissionDenied);
-        assert_eq!(
-            ArchiveError::io("Lecture", denied).code,
-            ErrorCode::PermissionDenied
-        );
+        assert_eq!(ArchiveError::io("Lecture", denied).code, ErrorCode::PermissionDenied);
         let full = io::Error::from(io::ErrorKind::StorageFull);
         assert_eq!(ArchiveError::io("Écriture", full).code, ErrorCode::DiskFull);
     }

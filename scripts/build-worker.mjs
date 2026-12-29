@@ -1,8 +1,9 @@
 // Compile le worker Rust et le dépose dans electron/resources/binaries.
 // Usage : node scripts/build-worker.mjs [--target <triplet>] [--debug]
 import { execFileSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { WINDOWS_TARGET, windowsCrossEnv } from './windows-cross.mjs';
 
 const args = process.argv.slice(2);
 const target = args.includes('--target') ? args[args.indexOf('--target') + 1] : null;
@@ -10,14 +11,7 @@ const profile = args.includes('--debug') ? 'debug' : 'release';
 const windows = target ? target.includes('windows') : process.platform === 'win32';
 const root = path.resolve(import.meta.dirname, '..');
 
-// Chaîne facultative, locale au projet, pour la compilation croisée.
-const local = path.join(root, '.toolchain');
-const env = { ...process.env };
-if (target && existsSync(path.join(local, 'cargo/bin/cargo'))) {
-  env.RUSTUP_HOME = path.join(local, 'rustup');
-  env.CARGO_HOME = path.join(local, 'cargo');
-  env.PATH = [path.join(local, 'cargo/bin'), path.join(local, 'mingw/usr/bin'), env.PATH].join(path.delimiter);
-}
+const env = target === WINDOWS_TARGET && process.platform !== 'win32' ? windowsCrossEnv() : { ...process.env };
 
 const cargo = ['build', '--locked', '-p', 'archive-worker'];
 if (profile === 'release') cargo.push('--release');

@@ -1,0 +1,51 @@
+# Contrôle le projet et fabrique les paquets non signés sur les trois systèmes.
+name: Contrôles et paquets
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, package: --linux, app: dist-electron/linux-unpacked/project-archive }
+          - { os: windows-2022, package: --win --x64, app: dist-electron/win-unpacked/Project Archive.exe }
+          - { os: macos-14, package: --mac, app: dist-electron/mac-arm64/Project Archive.app/Contents/MacOS/Project Archive }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: rustup toolchain install 1.93.1 --profile minimal --component clippy,rustfmt && rustup default 1.93.1
+      - run: npm ci && npm run setup
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: npm run lint
+      - run: npm run test:rust
+      - run: npm run build:all
+      - run: npm test
+      # Ubuntu 24.04 réserve les espaces de noms aux programmes ayant un profil AppArmor.
+      - if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm run test:e2e
+      - run: npx electron-builder ${{ matrix.package }} --publish never
+      - run: npm run test:package -- "${{ matrix.app }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paquets-${{ matrix.os }}
+          path: |
+            dist-electron/*.AppImage
+            dist-electron/*.deb
+            dist-electron/*.exe
+            dist-electron/*.dmg
+            dist-electron/*.zip

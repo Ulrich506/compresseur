@@ -3,17 +3,14 @@ use std::io::{self, BufReader, Read, Write};
 use std::rc::Rc;
 use std::time::{Duration, UNIX_EPOCH};
 
-use archive_domain::{
-    ArchiveError, ArchiveFormat, ArchiveResult, CompressionLevel, Limits, Verification,
-};
+use archive_domain::{ArchiveError, ArchiveFormat, ArchiveResult, CompressionLevel, Limits, Verification};
 use archive_filesystem::{PathRules, ScanKind, ScannedEntry, BUFFER_SIZE};
 use flate2::read::MultiGzDecoder;
 use flate2::write::GzEncoder;
 use tar::{EntryType, Header};
 
 use crate::{
-    write_error, Action, EntryKind, EntryMeta, Guard, Input, Output, ReadOptions, ReadSummary, Source,
-    WriteOptions,
+    write_error, Action, EntryKind, EntryMeta, Guard, Input, Output, ReadOptions, ReadSummary, Source, WriteOptions,
 };
 
 /// Volume maximal lu entre deux entrées. Borne les en-têtes PAX et GNU, que la
@@ -146,13 +143,10 @@ pub fn read(
         };
         match guard.entry(&name, PathRules::for_host(false), meta)? {
             // Le flux doit être lu même pour une entrée non retenue.
-            Some(Action::Read | Action::Skip) if is_file => {
-                guard.pump(&mut entry, &ratio, &read_error)?
-            }
+            Some(Action::Read | Action::Skip) if is_file => guard.pump(&mut entry, &ratio, &read_error)?,
             _ => guard.skip_entry(),
         }
     }
-    drop(entries);
 
     // L'intégrité d'un TAR.* n'est établie qu'à la toute fin du flux compressé.
     let mut rest = archive.into_inner().inner;

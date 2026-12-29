@@ -52,7 +52,9 @@ impl Worker {
     }
 
     fn next(&self) -> Value {
-        self.lines.recv_timeout(Duration::from_secs(30)).expect("réponse du worker")
+        self.lines
+            .recv_timeout(Duration::from_secs(30))
+            .expect("réponse du worker")
     }
 
     fn until(&self, kind: &str) -> Vec<Value> {
@@ -109,15 +111,23 @@ impl Dirs {
     }
 
     fn compress(&self, id: Uuid, level: &str) -> Value {
-        self.start(id, "compress", json!({
-            "format": "tar.zst", "level": level, "sourcePaths": [self.at("src")],
-            "destinationPath": self.at("dst"), "archiveName": "a.tar.zst"
-        }))
+        self.start(
+            id,
+            "compress",
+            json!({
+                "format": "tar.zst", "level": level, "sourcePaths": [self.at("src")],
+                "destinationPath": self.at("dst"), "archiveName": "a.tar.zst"
+            }),
+        )
     }
 }
 
 fn hidden_files(dir: &str) -> usize {
-    fs::read_dir(dir).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with('.')).count()
+    fs::read_dir(dir)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with('.'))
+        .count()
 }
 
 /// Données assez longues à compresser au niveau maximum pour être interrompues.
@@ -155,7 +165,10 @@ fn a_job_follows_the_protocol_from_start_to_finish() {
         assert!(kinds.contains(&kind), "{kind}");
     }
     let done = events.last().unwrap();
-    assert_eq!((&done["status"], &done["verification"], &done["progress"]), (&json!("completed"), &json!("passed"), &json!(100)));
+    assert_eq!(
+        (&done["status"], &done["verification"], &done["progress"]),
+        (&json!("completed"), &json!("passed"), &json!(100))
+    );
 
     let archive = done["outputPath"].as_str().unwrap().to_string();
     let mut worker = Worker::spawn(&[]);
@@ -165,12 +178,23 @@ fn a_job_follows_the_protocol_from_start_to_finish() {
     assert_eq!(info["rootNodes"][0]["children"][0]["name"], "é.txt");
 
     let mut worker = Worker::spawn(&[]);
-    worker.send(dirs.start(id, "extract", json!({ "archivePath": archive, "destinationPath": dirs.at("out") })));
+    worker.send(dirs.start(
+        id,
+        "extract",
+        json!({ "archivePath": archive, "destinationPath": dirs.at("out") }),
+    ));
     worker.until("job_completed");
-    assert_eq!(fs::read_to_string(Path::new(&dirs.at("out")).join("src/é.txt")).unwrap(), "bonjour");
+    assert_eq!(
+        fs::read_to_string(Path::new(&dirs.at("out")).join("src/é.txt")).unwrap(),
+        "bonjour"
+    );
 
     let mut worker = Worker::spawn(&[]);
-    worker.send(dirs.start(id, "analyze_sources", json!({ "sourcePaths": [dirs.at("src"), dirs.at("absent")] })));
+    worker.send(dirs.start(
+        id,
+        "analyze_sources",
+        json!({ "sourcePaths": [dirs.at("src"), dirs.at("absent")] }),
+    ));
     let analysis = worker.until("job_completed").pop().unwrap()["analysis"].take();
     assert_eq!(analysis["entries"][0]["fileCount"], 1);
     assert_eq!(analysis["problems"][0]["code"], "SOURCE_NOT_FOUND");
@@ -189,7 +213,11 @@ fn failures_have_a_stable_code_and_exit_status() {
 
     // Un mot de passe mal typé n'est jamais recopié dans l'erreur.
     let mut worker = Worker::spawn(&[]);
-    worker.send(dirs.start(id, "extract", json!({ "archivePath": "/a", "destinationPath": "/b", "conflictPolicy": "hunter2" })));
+    worker.send(dirs.start(
+        id,
+        "extract",
+        json!({ "archivePath": "/a", "destinationPath": "/b", "conflictPolicy": "hunter2" }),
+    ));
     let failed = worker.until("job_failed").pop().unwrap();
     assert_eq!(failed["error"]["code"], "INVALID_REQUEST");
     assert!(!failed.to_string().contains("hunter2"));
@@ -211,10 +239,14 @@ fn cancelling_one_job_does_not_touch_another() {
     let mut first = Worker::spawn(&[]);
     first.send(dirs.compress(a, "maximum"));
     let mut second = Worker::spawn(&[]);
-    second.send(dirs.start(b, "compress", json!({
-        "format": "zip", "level": "fast", "sourcePaths": [dirs.at("src")],
-        "destinationPath": dirs.at("dst"), "archiveName": "b.zip"
-    })));
+    second.send(dirs.start(
+        b,
+        "compress",
+        json!({
+            "format": "zip", "level": "fast", "sourcePaths": [dirs.at("src")],
+            "destinationPath": dirs.at("dst"), "archiveName": "b.zip"
+        }),
+    ));
     first.until("analysis_completed");
     // Une annulation destinée à un autre job est ignorée.
     first.send(json!({ "protocolVersion": 1, "type": "cancel_job", "jobId": b }));
@@ -226,7 +258,11 @@ fn cancelling_one_job_does_not_touch_another() {
     second.until("job_completed");
     assert_eq!(second.exit_code(), 0);
     assert_eq!(hidden_files(&dirs.at("dst")), 0);
-    let left: Vec<_> = fs::read_dir(dirs.at("dst")).unwrap().flatten().map(|e| e.file_name()).collect();
+    let left: Vec<_> = fs::read_dir(dirs.at("dst"))
+        .unwrap()
+        .flatten()
+        .map(|e| e.file_name())
+        .collect();
     assert_eq!(left, ["b.zip"]);
 }
 
@@ -256,7 +292,11 @@ fn a_killed_worker_is_recovered_by_the_service() {
     }
     worker.child.kill().unwrap();
     worker.child.wait().unwrap();
-    assert_eq!(hidden_files(&dirs.at("dst")), 1, "le partiel existe après un arrêt brutal");
+    assert_eq!(
+        hidden_files(&dirs.at("dst")),
+        1,
+        "le partiel existe après un arrêt brutal"
+    );
     fs::write(Path::new(&dirs.at("dst")).join("perso.txt"), "x").unwrap();
 
     let data = dirs.at("data");
@@ -283,7 +323,11 @@ fn a_killed_worker_is_recovered_by_the_service() {
     assert!(call(3, "get_settings", Value::Null).is_null());
     call(4, "save_settings", json!({ "theme": "dark" }));
     assert_eq!(call(5, "get_settings", Value::Null)["theme"], "dark");
-    call(6, "save_history", json!({ "id": "h1", "type": "compress", "status": "processing", "password": "hunter2" }));
+    call(
+        6,
+        "save_history",
+        json!({ "id": "h1", "type": "compress", "status": "processing", "password": "hunter2" }),
+    );
     assert_eq!(call(7, "mark_interrupted", Value::Null), 1);
     let history = call(8, "list_history", Value::Null);
     assert_eq!(history[0]["status"], "error");

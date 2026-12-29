@@ -34,7 +34,10 @@ enum Command {
     ClearHistory,
     MarkInterrupted,
     #[serde(rename_all = "camelCase")]
-    CleanTemporary { temp_directory: PathBuf, active_jobs: Vec<Uuid> },
+    CleanTemporary {
+        temp_directory: PathBuf,
+        active_jobs: Vec<Uuid>,
+    },
     Capabilities,
 }
 
@@ -53,9 +56,15 @@ fn handle(storage: &Storage, command: Command) -> ArchiveResult<Value> {
         Command::DeleteHistory(id) => json!(storage.delete_history(&id)?),
         Command::ClearHistory => json!(storage.clear_history()?),
         Command::MarkInterrupted => json!(storage.mark_interrupted()?),
-        Command::CleanTemporary { temp_directory, active_jobs } => {
+        Command::CleanTemporary {
+            temp_directory,
+            active_jobs,
+        } => {
             if !temp_directory.is_absolute() {
-                return Err(ArchiveError::new(ErrorCode::InvalidRequest, "Le répertoire temporaire n'est pas un chemin absolu."));
+                return Err(ArchiveError::new(
+                    ErrorCode::InvalidRequest,
+                    "Le répertoire temporaire n'est pas un chemin absolu.",
+                ));
             }
             json!(recover_abandoned(&temp_directory, &active_jobs)?)
         }

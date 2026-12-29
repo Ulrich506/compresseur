@@ -128,7 +128,7 @@ export function ArchiveTreeViewer({ nodes, index, selectedPaths, onChangeSelecte
         style={{ height: ROW_HEIGHT, paddingLeft: `${depth * 18 + 10}px` }}
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          {isFolder ? (
+          {range ? (
             <button
               type="button"
               onClick={() => toggleExpand(node.path)}
@@ -178,7 +178,7 @@ export function ArchiveTreeViewer({ nodes, index, selectedPaths, onChangeSelecte
 
           <button
             type="button"
-            onClick={() => (isFolder ? toggleExpand(node.path) : toggleNodeSelection(node))}
+            onClick={() => (range ? toggleExpand(node.path) : toggleNodeSelection(node))}
             className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
           >
             <span

@@ -99,8 +99,7 @@ fn resolve_source(raw: &str) -> ArchiveResult<PathBuf> {
             "La racine d'un disque ne peut pas être archivée directement.",
         ));
     };
-    let parent =
-        fs::canonicalize(parent).map_err(|e| ArchiveError::io("Lecture de la sélection", e))?;
+    let parent = fs::canonicalize(parent).map_err(|e| ArchiveError::io("Lecture de la sélection", e))?;
     Ok(parent.join(name))
 }
 
@@ -148,8 +147,7 @@ pub fn scan_sources(
         if !seen_sources.insert(source.clone()) {
             continue;
         }
-        let meta =
-            fs::symlink_metadata(&source).map_err(|e| ArchiveError::io("Lecture de la sélection", e))?;
+        let meta = fs::symlink_metadata(&source).map_err(|e| ArchiveError::io("Lecture de la sélection", e))?;
         if meta.is_dir() && destination.starts_with(&source) {
             return Err(ArchiveError::new(
                 ErrorCode::DestinationInsideSource,
@@ -244,7 +242,11 @@ fn scan_root(
             ScanKind::File
         } else if meta.file_type().is_symlink() {
             match fs::read_link(source) {
-                Ok(target) => ScanKind::Symlink(target.to_string_lossy().replace('\\', if cfg!(windows) { "/" } else { "\\" })),
+                Ok(target) => ScanKind::Symlink(
+                    target
+                        .to_string_lossy()
+                        .replace('\\', if cfg!(windows) { "/" } else { "\\" }),
+                ),
                 Err(_) => {
                     warn(format!("Lien illisible, non archivé : {}", source.display()));
                     continue;
@@ -348,9 +350,7 @@ pub fn stat_source(raw: &str, check: &mut dyn FnMut() -> ArchiveResult<()>) -> A
             if entry.depth() > 0 {
                 stats.folder_count += 1;
             }
-            if TECHNICAL_FOLDERS.contains(&name.as_ref())
-                && !stats.technical_folders.iter().any(|t| *t == name)
-            {
+            if TECHNICAL_FOLDERS.contains(&name.as_ref()) && !stats.technical_folders.iter().any(|t| *t == name) {
                 stats.technical_folders.push(name.to_string());
             }
         } else if meta.is_file() || meta.file_type().is_symlink() {
@@ -366,10 +366,14 @@ pub fn stat_source(raw: &str, check: &mut dyn FnMut() -> ArchiveResult<()>) -> A
         }
     }
     if unreadable > 0 {
-        stats.warnings.push(format!("{unreadable} élément(s) inaccessible(s) ne seront pas archivés."));
+        stats.warnings.push(format!(
+            "{unreadable} élément(s) inaccessible(s) ne seront pas archivés."
+        ));
     }
     if special > 0 {
-        stats.warnings.push(format!("{special} fichier(s) spécial(aux) ne seront pas archivés."));
+        stats
+            .warnings
+            .push(format!("{special} fichier(s) spécial(aux) ne seront pas archivés."));
     }
     Ok(stats)
 }
@@ -409,7 +413,13 @@ mod tests {
     fn everything_is_included_by_default() {
         let dir = project();
         let (paths, warnings) = run(&[&dir.path().join("projet")], DEFAULT).unwrap();
-        for expected in ["projet", "projet/.git/HEAD", "projet/node_modules/x/index.js", "projet/.env", "projet/vide"] {
+        for expected in [
+            "projet",
+            "projet/.git/HEAD",
+            "projet/node_modules/x/index.js",
+            "projet/.env",
+            "projet/vide",
+        ] {
             assert!(paths.iter().any(|p| p == expected), "{expected} absent");
         }
         assert!(warnings.is_empty());
@@ -418,7 +428,10 @@ mod tests {
     #[test]
     fn hidden_filter_prunes_whole_subtrees() {
         let dir = project();
-        let options = ScanOptions { include_hidden: false, ..DEFAULT };
+        let options = ScanOptions {
+            include_hidden: false,
+            ..DEFAULT
+        };
         let (paths, _) = run(&[&dir.path().join("projet")], options).unwrap();
         assert!(paths.iter().all(|p| !p.contains("/.")), "{paths:?}");
         assert!(paths.contains(&"projet/node_modules/x/index.js".to_string()));
@@ -432,7 +445,11 @@ mod tests {
             fs::write(dir.path().join(sub).join("notes.txt"), sub).unwrap();
         }
         let (paths, warnings) = run(
-            &[&dir.path().join("a/notes.txt"), &dir.path().join("b/notes.txt"), &dir.path().join("a/notes.txt")],
+            &[
+                &dir.path().join("a/notes.txt"),
+                &dir.path().join("b/notes.txt"),
+                &dir.path().join("a/notes.txt"),
+            ],
             DEFAULT,
         )
         .unwrap();
@@ -444,7 +461,10 @@ mod tests {
     fn flattening_removes_folders_without_losing_files() {
         let dir = project();
         fs::write(dir.path().join("projet/vide/HEAD"), "2").unwrap();
-        let options = ScanOptions { preserve_structure: false, ..DEFAULT };
+        let options = ScanOptions {
+            preserve_structure: false,
+            ..DEFAULT
+        };
         let (mut paths, _) = run(&[&dir.path().join("projet")], options).unwrap();
         paths.sort();
         assert_eq!(paths, [".env", "HEAD", "HEAD-2", "index.js"]);

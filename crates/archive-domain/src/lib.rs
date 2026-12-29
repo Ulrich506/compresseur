@@ -19,7 +19,5 @@ pub use format::{ArchiveFormat, CompressionLevel, FormatCapabilities};
 pub use job::{JobPhase, JobStatus, Operation, Verification};
 pub use limits::Limits;
 pub use progress::{Progress, ProgressTracker};
-pub use request::{
-    AnalyzeRequest, CompressionRequest, ConflictPolicy, ExtractionRequest, InspectRequest,
-};
+pub use request::{AnalyzeRequest, CompressionRequest, ConflictPolicy, ExtractionRequest, InspectRequest};
 pub use secret::Secret;

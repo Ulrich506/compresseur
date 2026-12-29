@@ -15,17 +15,21 @@
     "build": "vite build",
     "build:electron": "node scripts/build-electron.mjs",
     "build:worker": "node scripts/build-worker.mjs",
-    "build:all": "npm run build && npm run build:electron && npm run build:worker",
+    "build:all": "npm run build && npm run build:electron && npm run build:licenses && npm run build:worker",
     "dev": "node scripts/dev.mjs",
     "start": "npm run build:all && electron .",
     "test": "vitest run",
     "test:rust": "cargo test --workspace --locked",
     "test:e2e": "node --test tests/e2e/",
     "bench": "node scripts/benchmark.mjs",
-    "package:dir": "npm run build:all && electron-builder --linux --dir --publish never",
-    "package:linux": "npm run build:all && electron-builder --linux --publish never",
-    "package:win": "npm run build && npm run build:electron && node scripts/build-worker.mjs --target x86_64-pc-windows-gnu && electron-builder --win --publish never",
-    "package:mac": "npm run build:all && electron-builder --mac --publish never"
+    "package:dir": "npm run build:all && electron-builder --linux --dir --publish never -c.electronDist=node_modules/electron/dist",
+    "package:linux": "npm run build:all && electron-builder --linux --publish never -c.electronDist=node_modules/electron/dist",
+    "package:win": "npm run build && npm run build:electron && npm run build:licenses && node scripts/build-worker.mjs --target x86_64-pc-windows-gnu && electron-builder --win --x64 --publish never",
+    "package:mac": "npm run build:all && electron-builder --mac --publish never",
+    "build:licenses": "node scripts/build-licenses.mjs",
+    "setup": "node scripts/setup-electron.mjs",
+    "test:package": "node tests/e2e/packaged.mjs",
+    "test:rust:windows": "node scripts/windows-cross.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/plus-jakarta-sans": "6.0.1",
@@ -48,5 +52,7 @@
     "typescript": "7.1.2",
     "vite": "8.4.6",
     "vitest": "5.1.2"
-  }
+  },
+  "homepage": "https://project-archive.invalid/",
+  "desktopName": "project-archive.desktop"
 }

@@ -186,12 +186,24 @@ pub fn noise(len: usize) -> Vec<u8> {
 /// Projet couvrant les scénarios fonctionnels de la section 14.3.
 pub fn sample_project(src: &Path) -> PathBuf {
     let root = src.join("Projet été");
-    for dir in [".git/refs", "node_modules/lib", "vide", "a/b/c/d", "logo 日本", "build", ".config"] {
+    for dir in [
+        ".git/refs",
+        "node_modules/lib",
+        "vide",
+        "a/b/c/d",
+        "logo 日本",
+        "build",
+        ".config",
+    ] {
         fs::create_dir_all(root.join(dir)).unwrap();
     }
     fs::write(root.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
     fs::write(root.join(".env"), "CLE=valeur").unwrap();
-    fs::write(root.join("node_modules/lib/index.js"), "module.exports = 1;\n".repeat(500)).unwrap();
+    fs::write(
+        root.join("node_modules/lib/index.js"),
+        "module.exports = 1;\n".repeat(500),
+    )
+    .unwrap();
     fs::write(root.join("a/b/c/d/profond.txt"), "fond").unwrap();
     fs::write(root.join("logo 日本/имя файла.txt"), "unicode").unwrap();
     fs::write(root.join("vide.txt"), "").unwrap();
@@ -226,7 +238,11 @@ pub fn assert_same(found: &BTreeMap<String, String>, expected: &BTreeMap<String,
     let mut differences = Vec::new();
     for key in found.keys().chain(expected.keys()) {
         if found.get(key) != expected.get(key) {
-            differences.push(format!("{key} : obtenu {:?}, attendu {:?}", found.get(key), expected.get(key)));
+            differences.push(format!(
+                "{key} : obtenu {:?}, attendu {:?}",
+                found.get(key),
+                expected.get(key)
+            ));
         }
     }
     assert!(differences.is_empty(), "{what}\n{}", differences.join("\n"));

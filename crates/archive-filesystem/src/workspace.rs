@@ -94,9 +94,8 @@ impl JobWorkspace {
     }
 
     fn save(&self) -> ArchiveResult<()> {
-        let json = serde_json::to_vec(&self.manifest).map_err(|e| {
-            ArchiveError::new(ErrorCode::Internal, "Manifeste temporaire illisible.").with_details(e)
-        })?;
+        let json = serde_json::to_vec(&self.manifest)
+            .map_err(|e| ArchiveError::new(ErrorCode::Internal, "Manifeste temporaire illisible.").with_details(e))?;
         let target = self.dir.join("metadata/job.json");
         let draft = self.dir.join("metadata/job.json.new");
         fs::write(&draft, json).map_err(io_err)?;
@@ -183,7 +182,11 @@ fn remove_job(dir: &Path, manifest: &Manifest, report: &mut CleanupReport) {
     for output in &manifest.outputs {
         let mut candidates = vec![output.clone()];
         if output.extension().is_some_and(|e| e == "partial") {
-            candidates.extend((0..999).map(|i| crate::volume_path(output, Some(i))).take_while(|p| fs::symlink_metadata(p).is_ok()));
+            candidates.extend(
+                (0..999)
+                    .map(|i| crate::volume_path(output, Some(i)))
+                    .take_while(|p| fs::symlink_metadata(p).is_ok()),
+            );
         }
         for path in candidates {
             if !is_owned_name(&path, manifest.job_id) || remove_owned(&path, report).is_err() {
