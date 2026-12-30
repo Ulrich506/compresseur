@@ -22,7 +22,7 @@ test('réglages de sécurité Electron', async (t) => {
       frozen: Object.isFrozen(window.projectArchive) || !Reflect.set(window.projectArchive, 'x', 1),
     }));
     assert.deepEqual(new Set(seen.types), new Set(['undefined']));
-    assert.equal(seen.api.length, 26);
+    assert.equal(seen.api.length, 30);
     for (const forbidden of ['invoke', 'send', 'on', 'ipcRenderer']) assert.ok(!seen.api.includes(forbidden));
   });
 

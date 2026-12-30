@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import type { AppErrorData } from '../../shared/contracts';
-import { AppError } from './errors';
+import type { EngineLocator } from './engine-integrity';
+import { AppError, toErrorData } from './errors';
 import { readLines } from './line-reader';
 import type { Logger } from './logger';
 
@@ -47,7 +48,7 @@ export class ArchiveProcessManager {
   private readonly children = new Set<ChildProcessWithoutNullStreams>();
 
   constructor(
-    private readonly workerPath: string,
+    private readonly engine: EngineLocator,
     private readonly logger: Logger,
     private readonly cancelGraceMs = CANCEL_GRACE_MS
   ) {}
@@ -55,10 +56,14 @@ export class ArchiveProcessManager {
   run(job: WorkerJob, onEvent: (event: WorkerEvent) => void = () => {}): WorkerRun {
     let child: ChildProcessWithoutNullStreams;
     try {
-      child = spawn(this.workerPath, [], { shell: false, windowsHide: true, stdio: 'pipe' });
+      child = spawn(this.engine(), [], { shell: false, windowsHide: true, stdio: 'pipe' });
     } catch (error) {
       return {
-        outcome: Promise.resolve(crash('Le moteur d’archivage n’a pas pu démarrer.', String(error))),
+        outcome: Promise.resolve(
+          error instanceof AppError
+            ? { kind: 'failed', crashed: false, error: toErrorData(error) }
+            : crash('Le moteur d’archivage n’a pas pu démarrer.', String(error))
+        ),
         cancel: () => {},
       };
     }

@@ -1,9 +1,11 @@
 /**
  * Étape electron-builder : refuse un paquet dont le moteur n'est pas celui du
- * système visé, et retire l'application de démonstration d'Electron.
+ * système visé ou diffère de l'empreinte embarquée, et retire l'application de démonstration d'Electron.
  */
 import { closeSync, openSync, readdirSync, readSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { extractFile } from '@electron/asar';
+import { sha256 } from './seal-engine.mjs';
 
 const TARGETS = {
   linux: { file: 'archive-worker', magic: ['7f454c46'] },
@@ -27,5 +29,9 @@ export default async function checkPackage({ appOutDir, electronPlatformName, pa
   closeSync(fd);
   if (!target.magic.some((magic) => head.toString('hex').startsWith(magic))) {
     throw new Error(`${target.file} n'est pas un exécutable ${electronPlatformName}`);
+  }
+  const { engineSha256 } = JSON.parse(extractFile(path.join(resources, 'app.asar'), path.join('electron', 'dist', 'integrity.json')));
+  if (engineSha256 !== null && engineSha256 !== sha256(path.join(folder, target.file))) {
+    throw new Error('Le moteur empaqueté ne correspond pas à son empreinte : l’application le refuserait.');
   }
 }

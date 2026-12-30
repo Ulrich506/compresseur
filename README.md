@@ -73,6 +73,8 @@ Il faut Node.js 22.12, Rust 1.93 et un compilateur C et C++.
 - [Formats et limites](docs/FORMATS.md) · [Sécurité](docs/SECURITY.md)
 - [Compilation et distribution](docs/BUILDING.md) · [Publication](docs/RELEASING.md) · [Traductions](docs/TRANSLATIONS.md) · [Tests](docs/TESTING.md) · [Mesures](docs/BENCHMARKS.md)
 - [Dépendances et licences](docs/DEPENDENCIES.md)
+- [Audit de sécurité](docs/AUDIT_SECURITE.md)
+- [Licences payantes](docs/LICENSING.md)
 - [Validation finale](docs/VALIDATION.md) · [Audit du prototype](docs/AUDIT_PROTOTYPE.md) · [Étude mobile](docs/MOBILE.md)
 - [Cahier des charges](CAHIER_DES_CHARGES_PROJECT_ARCHIVE_v1.1.md)
 

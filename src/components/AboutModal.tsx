@@ -65,7 +65,11 @@ export function AboutModal({ open, onClose, appInfo }: AboutModalProps) {
             <li>{t('Lecture et extraction : {0}.', t(READABLE_FORMATS))}</li>
             <li>{t('Création : ZIP, TAR.ZST, TAR.GZ et 7Z.')}</li>
             <li>{t('Vos fichiers d’origine ne sont jamais modifiés ni supprimés.')}</li>
-            <li>{t('Aucun compte, aucune télémétrie, aucune connexion réseau.')}</li>
+            <li>{t(
+              appInfo?.onlineLicenceCheck
+                ? 'Aucun compte, aucune télémétrie. Seule une licence installée entraîne une connexion : la liste publique des révocations.'
+                : 'Aucun compte, aucune télémétrie, aucune connexion réseau.'
+            )}</li>
           </ul>
           <p className="text-[12px] text-slate-500 dark:text-[#768396] border-t border-slate-100 dark:border-[#1F2733] pt-3.5">
             {t('Lecture RAR : code UnRAR © Alexander Roshal, utilisé pour l’extraction uniquement. Les licences des composants tiers sont fournies avec l’application.')}

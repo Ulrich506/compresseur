@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppSettings, CompressionRequest, OperationJob } from '../../shared/contracts';
+import type { Feature } from '../../shared/licensing';
 import type { WorkerEvent, WorkerJob, WorkerOutcome } from '../../electron/main/archive-process-manager';
 import { toHistoryRecord } from '../../electron/main/history-repository';
 import { JobManager } from '../../electron/main/job-manager';
@@ -22,6 +23,7 @@ let saved: OperationJob[];
 let settings: AppSettings;
 let onCrash: ReturnType<typeof vi.fn<() => Promise<void>>>;
 let manager: JobManager;
+let requireFeatures: ReturnType<typeof vi.fn<(features: Feature[]) => void>>;
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -32,6 +34,7 @@ beforeEach(() => {
   events = [];
   saved = [];
   settings = defaultSettings(directory, path.join(directory, 'temp'));
+  requireFeatures = vi.fn();
   onCrash = vi.fn(async () => {});
   manager = new JobManager({
     processes: {
@@ -53,6 +56,7 @@ beforeEach(() => {
     },
     history: { save: async (job) => void saved.push(job) },
     settings: () => settings,
+    requireFeatures,
     logger: { error: () => {}, info: () => {}, debug: () => {} },
     onJob: (job) => events.push(job),
     onCrash,
@@ -179,5 +183,16 @@ describe('validation et relance', () => {
     expect(() => manager.retry(id)).toThrow(/mot de passe/);
     await manager.retry(id, 'S3cret!');
     expect(runs[1].job.request.password).toBe('S3cret!');
+  });
+
+  it('n’ouvre ni ne relance une fonction sous licence sans autorisation', async () => {
+    requireFeatures.mockImplementation((features) => {
+      if (features.length > 0) throw new Error('licence');
+    });
+    await manager.startCompression(request('libre'));
+    await expect(manager.startCompression(request('a', { format: '7z' }))).rejects.toThrow('licence');
+    await expect(manager.startCompression(request('b', { password: 'x', volumeBytes: 2 ** 20 }))).rejects.toThrow('licence');
+    expect(requireFeatures).toHaveBeenLastCalledWith(['encryption', 'multipart']);
+    expect(runs).toHaveLength(1);
   });
 });

@@ -322,4 +322,26 @@ export const MESSAGES: Record<string, readonly [en: string, mg: string]> = {
   'version de protocole inattendue': ['unexpected protocol version', 'kinovan’ny protokole tsy nampoizina'],
   'message associé à une autre opération': ['message belonging to another operation', 'hafatra an’ny asa hafa'],
   'message trop volumineux': ['message too large', 'lehibe loatra ny hafatra'],
+  'Cette fonction demande une licence valide. Voir Paramètres, section Licence.': [
+    'This feature needs a valid licence. See Settings, Licence section.',
+    'Mila lisansa manan-kery ity fiasa ity. Jereo ny Fandrindrana, fizarana Lisansa.',
+  ],
+  'Ce fichier n’est pas une licence authentique de RAUV SOCIETY.': [
+    'This file is not a genuine RAUV SOCIETY licence.',
+    'Tsy tena lisansan’ny RAUV SOCIETY ity rakitra ity.',
+  ],
+  'Cette licence est arrivée à expiration.': ['This licence has expired.', 'Lany daty ity lisansa ity.'],
+  'Cette licence a été révoquée.': ['This licence has been revoked.', 'Nofoanana ity lisansa ity.'],
+  'Cette licence ne couvre pas cette version de l’application.': [
+    'This licence does not cover this version of the application.',
+    'Tsy mahasahana ity kinovan’ny rindranasa ity ny lisansa.',
+  ],
+  'Cette licence n’est pas encore valable. Vérifiez la date de l’ordinateur.': [
+    'This licence is not valid yet. Check the date of this computer.',
+    'Mbola tsy manan-kery ity lisansa ity. Jereo ny datin’ny solosaina.',
+  ],
+  'Le moteur d’archivage a été modifié ou endommagé : il n’est pas utilisé. Réinstallez Project Archive depuis la page officielle.': [
+    'The archive engine was modified or damaged, so it is not used. Reinstall Project Archive from the official page.',
+    'Novaina na simba ny motera fanaovana arisiva ka tsy ampiasaina. Avereno apetraka avy amin’ny pejy ofisialy ny Project Archive.',
+  ],
 };

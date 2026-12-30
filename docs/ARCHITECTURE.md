@@ -29,6 +29,8 @@ Le renderer ne connaît que des chemins et des options. **Aucun contenu de fichi
 | `job-manager.ts` | file d'attente, limite de concurrence, annulation, reprise, historique |
 | `archive-process-manager.ts` | lancement et arrêt d'un worker, lecture de ses messages |
 | `storage-client.ts`, `history-repository.ts`, `settings-repository.ts` | persistance, confiée au worker en mode service |
+| `licence.ts`, `product-config.ts` | vérification des licences, configuration embarquée (voir [LICENSING.md](LICENSING.md)) |
+| `engine-integrity.ts` | refuse un moteur différent de son empreinte de fabrication |
 | `logger.ts` | journal local à rotation, chemins masqués |
 
 `shared/contracts.ts` contient les types sérialisables communs.
@@ -54,6 +56,21 @@ Aucun crate ne connaît Electron : le worker s'utilise depuis un terminal (voir 
 5. L'historique est mis à jour. En cas d'erreur ou d'annulation, le partiel est supprimé.
 
 Une extraction suit le même principe : staging caché dans la destination, contrôles, puis publication selon la politique de conflit.
+
+## Public et privé
+
+| Public : distribué | Privé : à garder hors de la distribution |
+|---|---|
+| installateurs, `SHA256SUMS.txt` et sa signature | code source : `src/`, `electron/`, `crates/`, `shared/`, `scripts/` |
+| clés **publiques** (`config/`) | clés privées, phrases secrètes, certificats : **hors de tout dépôt** |
+| licences des composants tiers, notes de version | `licence-server/`, offres réelles, base des licences |
+
+**Cible proposée : deux dépôts.** Le dépôt actuel devient privé et garde le code, les tests et la fabrication. Un nouveau dépôt public ne reçoit que les versions. Rien ne change de place dans le code ; il suffit de :
+
+1. créer le dépôt public, avec au moins un fichier `README.md` ;
+2. dans le dépôt privé, ajouter la variable `RELEASE_REPO` (`compte/nom`) et le secret `RELEASE_REPO_TOKEN`, un jeton limité à ce dépôt avec le seul droit « Contents : write » ;
+3. remplacer `downloadUrl` dans `config/product.json`, et `homepage` et `repository` dans `package.json` ;
+4. rendre privé le dépôt actuel. Ses minutes GitHub Actions sont alors décomptées, celles de macOS à un tarif plus élevé.
 
 ## Données locales
 

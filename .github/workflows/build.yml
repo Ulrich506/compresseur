@@ -49,6 +49,7 @@ jobs:
       - run: npm run test:rust
       - run: npm run build:all
       - run: npm test
+      - run: npm run test:server
       - name: Parcours complets de l'application
         if: runner.os == 'Linux'
         run: npm run test:e2e
@@ -71,6 +72,24 @@ jobs:
           put APPLE_TEAM_ID "$APPLE_TEAM_VALUE"
       - name: Fabriquer les paquets
         run: npx electron-builder ${{ matrix.package }} --publish never
+      # Un certificat configuré doit produire des paquets réellement signés.
+      - name: Vérifier la signature Windows
+        if: runner.os == 'Windows' && env.CSC_LINK != ''
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem dist-electron/*.exe, dist-electron/*.msi, "dist-electron/win-unpacked/Project Archive.exe", dist-electron/win-unpacked/resources/binaries/archive-worker.exe)
+          foreach ($file in $files) {
+            $signature = Get-AuthenticodeSignature $file
+            "$($signature.Status) $($file.Name) $($signature.SignerCertificate.Subject)"
+            if ($signature.Status -ne 'Valid') { exit 1 }
+          }
+      - name: Vérifier la signature et la notarisation macOS
+        if: runner.os == 'macOS' && env.CSC_LINK != ''
+        run: |
+          app=$(ls -d dist-electron/mac*/*.app)
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign --verify --strict "$app/Contents/Resources/binaries/archive-worker"
+          if [ -n "$APPLE_TEAM_ID" ]; then xcrun stapler validate "$app" && spctl --assess --type execute --verbose "$app"; fi
       - name: Essayer l'application empaquetée
         run: npm run test:package -- "${{ matrix.app }}"
       - name: Installer, essayer et désinstaller

@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import type { AppErrorData } from '../../shared/contracts';
 import { PROTOCOL_VERSION } from './archive-process-manager';
+import type { EngineLocator } from './engine-integrity';
 import { AppError } from './errors';
 import { readLines } from './line-reader';
 import type { Logger } from './logger';
@@ -21,12 +22,13 @@ export class StorageClient {
   private nextId = 1;
 
   constructor(
-    private readonly workerPath: string,
+    private readonly engine: EngineLocator,
     private readonly dataDirectory: string,
     private readonly logger: Logger
   ) {}
 
-  request<T>(type: string, payload?: unknown): Promise<T> {
+  /** `async` : un moteur refusé se traduit par une promesse rejetée. */
+  async request<T>(type: string, payload?: unknown): Promise<T> {
     const child = this.ensureStarted();
     const requestId = this.nextId++;
     return new Promise<T>((resolve, reject) => {
@@ -58,7 +60,7 @@ export class StorageClient {
 
   private ensureStarted(): ChildProcessWithoutNullStreams {
     if (this.child) return this.child;
-    const child = spawn(this.workerPath, ['--service', '--data-dir', this.dataDirectory], {
+    const child = spawn(this.engine(), ['--service', '--data-dir', this.dataDirectory], {
       shell: false,
       windowsHide: true,
       stdio: 'pipe',

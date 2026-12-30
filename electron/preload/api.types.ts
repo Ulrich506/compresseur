@@ -11,6 +11,8 @@ import type {
   SourceAnalysis,
 } from '../../shared/contracts';
 
+import type { LicenceInfo } from '../../shared/licensing';
+
 export type JobEventListener = (job: OperationJob) => void;
 
 /** Unique surface exposée au renderer (cahier des charges, 10.5). */
@@ -43,6 +45,12 @@ export interface ProjectArchiveApi {
   resetSettings(): Promise<Result<AppSettings>>;
   cleanTemporaryFiles(): Promise<Result<CleanupReport>>;
   getAppInfo(): Promise<Result<AppInfo>>;
+  getLicence(): Promise<Result<LicenceInfo>>;
+  /** Ouvre le dialogue natif ; `null` si l'utilisateur renonce. */
+  importLicence(): Promise<Result<LicenceInfo | null>>;
+  removeLicence(): Promise<Result<LicenceInfo>>;
+  /** Ouvre dans le navigateur la page de téléchargement, dont l'adresse est fixée à la fabrication. */
+  openDownloadPage(): Promise<Result<void>>;
 }
 
 /** Canaux IPC. Aucun canal générique n'est exposé au renderer. */
@@ -71,6 +79,10 @@ export const CHANNELS = {
   resetSettings: 'settings:reset',
   cleanTemporaryFiles: 'settings:clean-temporary',
   getAppInfo: 'settings:app-info',
+  getLicence: 'licence:get',
+  importLicence: 'licence:import',
+  removeLicence: 'licence:remove',
+  openDownloadPage: 'product:open-download-page',
 } as const;
 
 export const JOB_EVENT_CHANNEL = 'archive:job-event';

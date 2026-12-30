@@ -16,7 +16,7 @@ import { OperationsPage } from './pages/OperationsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import type { ArchiveService } from './services/archiveService';
 import { ArchiveProvider, type AppSection } from './state/ArchiveContext';
-import { t, type TextKey } from '../shared/i18n';
+import { t, translateMessage, type TextKey } from '../shared/i18n';
 
 const SECTION_META: Record<AppSection, { title: TextKey; subtitle: TextKey }> = {
   home: {
@@ -38,7 +38,7 @@ const SECTION_META: Record<AppSection, { title: TextKey; subtitle: TextKey }> = 
 };
 
 function AppShell() {
-  const { activeSection, activeJobsCount, setActiveSection, appInfo, passwordRetry, submitPasswordRetry } =
+  const { service, activeSection, activeJobsCount, setActiveSection, appInfo, passwordRetry, submitPasswordRetry } =
     useArchive();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -88,6 +88,24 @@ function AppShell() {
             )}
           </div>
         </header>
+
+        {appInfo?.engineAltered && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-3 border-b border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-[13px] text-red-900 dark:text-red-200 shrink-0"
+          >
+            <p className="min-w-0 flex-1 basis-72">
+              {translateMessage(appInfo.engineError ?? '')} {t('Vos fichiers et vos archives ne sont pas concernés.')}
+            </p>
+            <button
+              type="button"
+              onClick={() => void service.openDownloadPage().catch(() => {})}
+              className="px-3 py-1.5 rounded-md bg-red-700 hover:bg-red-800 text-white text-[12.5px] font-medium cursor-pointer whitespace-nowrap"
+            >
+              {t('Ouvrir la page officielle')}
+            </button>
+          </div>
+        )}
 
         {/* Zone principale défilable */}
         <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">

@@ -13,6 +13,7 @@ import {
   type StageTimestamp,
   type Verification,
 } from '../../shared/contracts';
+import { requiredFeatures, type Feature } from '../../shared/licensing';
 import type { WorkerEvent, WorkerJob, WorkerOutcome, WorkerRun } from './archive-process-manager';
 import { AppError } from './errors';
 import type { Logger } from './logger';
@@ -35,6 +36,8 @@ export interface JobManagerDeps {
   processes: { run(job: WorkerJob, onEvent: (event: WorkerEvent) => void): WorkerRun };
   history: { save(job: OperationJob): Promise<void> };
   settings: () => AppSettings;
+  /** Lève une erreur si la licence n'ouvre pas ces fonctions. */
+  requireFeatures: (features: Feature[]) => void;
   logger: Logger;
   onJob: (job: OperationJob) => void;
   /** Appelé après un arrêt anormal du worker, pour effacer ses restes. */
@@ -67,6 +70,7 @@ export class JobManager {
   }
 
   async startCompression(request: CompressionRequest): Promise<OperationJob> {
+    this.deps.requireFeatures(requiredFeatures(request));
     const name = `${request.archiveName}${FORMAT_EXTENSIONS[request.format]}`;
     const output = path.join(request.destinationPath, name);
     await Promise.all(request.sourcePaths.map(requireReadable));

@@ -21,7 +21,7 @@ Un million d'entrées ; 1 Tio au total et par fichier ; 256 niveaux de dossiers 
 
 ## Electron
 
-`contextIsolation`, bac à sable du renderer, `nodeIntegration` et `webviewTag` désactivés ; CSP sans script en ligne ni connexion (en développement, un nonce autorise le seul client Vite, sans `unsafe-inline` ni `unsafe-eval`) ; navigation, nouvelles fenêtres, permissions et toute requête réseau refusées (**E**). Le preload expose 26 fonctions nommées, sans canal générique, et le processus principal valide chaque argument. `openPath` et `revealPath` n'acceptent que des emplacements issus d'un job ou de l'historique.
+`contextIsolation`, bac à sable du renderer, `nodeIntegration` et `webviewTag` désactivés ; CSP sans script en ligne ni connexion (en développement, un nonce autorise le seul client Vite, sans `unsafe-inline` ni `unsafe-eval`) ; navigation, nouvelles fenêtres, permissions et toute requête réseau refusées (**E**). Le preload expose 30 fonctions nommées, sans canal générique, et le processus principal valide chaque argument. `openPath` et `revealPath` n'acceptent que des emplacements issus d'un job ou de l'historique.
 
 Le paquet désactive en plus l'exécution comme Node, les options Node et l'inspecteur, et contrôle l'intégrité de `app.asar`. **À revérifier à chaque version majeure d'Electron** avec `npm run test:e2e`.
 
@@ -41,10 +41,11 @@ Transmis au worker par `stdin` uniquement ; effacés de la mémoire du moteur ap
 - Les sources sont ouvertes en lecture seule et ne sont jamais supprimées.
 - Le nettoyage exige deux preuves : le fichier est inscrit au manifeste du job **et** son nom contient l'identifiant du job.
 - Les journaux sont locaux, limités à trois fichiers de 1 Mio, et les chemins y sont masqués.
-- Aucune télémétrie, aucun compte, aucune connexion réseau.
+- Aucune télémétrie, aucun compte. Aucune connexion réseau dans la configuration actuelle ; voir [LICENSING.md](LICENSING.md) pour la seule prévue.
+- Le moteur est comparé à son empreinte de fabrication avant d'être lancé (voir [AUDIT_SECURITE.md](AUDIT_SECURITE.md)).
 
 ## Limites connues
 
 - Un programme malveillant exécuté sous le même compte peut modifier les fichiers pendant une opération.
 - Les attributs « téléchargé depuis Internet » (Mark of the Web, quarantaine macOS) ne sont pas recopiés sur les fichiers extraits.
-- `npm audit` signale des vulnérabilités dans les outils de fabrication (`electron-builder` et ses dépendances). Ils ne sont pas livrés dans l'application.
+- Sous Linux, Electron ne contrôle pas `app.asar` : vérifier la signature du paquet avant de l'installer.

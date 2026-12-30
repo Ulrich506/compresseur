@@ -44,14 +44,22 @@ jobs:
         run: |
           node scripts/release.mjs verify paquets all
           node scripts/release.mjs checksums paquets
-          node scripts/release.mjs notes "$GITHUB_REF_NAME" > notes.md
+          node scripts/release.mjs sign paquets
+          if [ -f paquets/SHA256SUMS.txt.sig ]; then node scripts/release.mjs authenticate paquets; fi
+          node scripts/release.mjs notes "$GITHUB_REF_NAME" paquets > notes.md
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          RELEASE_SIGNING_PASSPHRASE: ${{ secrets.RELEASE_SIGNING_PASSPHRASE }}
+      # Dépôt public de distribution facultatif (docs/ARCHITECTURE.md) : le code peut rester dans un dépôt privé.
       # Brouillon d'abord : la version n'apparaît que lorsque tous les fichiers sont en place.
       - name: Créer la GitHub Release
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ vars.RELEASE_REPO && secrets.RELEASE_REPO_TOKEN || github.token }}
+          GH_REPO: ${{ vars.RELEASE_REPO || github.repository }}
         run: |
-          options=(--draft --verify-tag --title "Project Archive ${GITHUB_REF_NAME#v}" --notes-file notes.md)
+          options=(--draft --title "Project Archive ${GITHUB_REF_NAME#v}" --notes-file notes.md)
+          # Ailleurs que dans ce dépôt, le tag n'existe pas encore : GitHub le crée à la publication.
+          if [ "$GH_REPO" = "$GITHUB_REPOSITORY" ]; then options+=(--verify-tag); fi
           case "$GITHUB_REF_NAME" in *-*) options+=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" "${options[@]}" paquets/*
           expected=$(ls paquets | wc -l)

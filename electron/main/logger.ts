@@ -48,7 +48,7 @@ export class FileLogger implements Logger {
     if (RANK[level] > RANK[this.level]) return;
     const line = `${new Date().toISOString()} ${level.toUpperCase()} ${maskPaths(message).replace(/\s*\n\s*/g, ' ⏎ ')}\n`;
     try {
-      mkdirSync(this.directory, { recursive: true });
+      mkdirSync(this.directory, { recursive: true, mode: 0o700 });
       this.rotate(Buffer.byteLength(line));
       appendFileSync(this.file, line, { mode: 0o600 });
     } catch {

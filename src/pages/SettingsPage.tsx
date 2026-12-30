@@ -6,6 +6,7 @@
 import { Moon, RotateCcw, Sun, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { CopyablePath } from '../components/CopyablePath';
+import { LicenceSection } from '../components/LicenceSection';
 import { DestinationPicker } from '../components/DestinationPicker';
 import { COMPRESSION_LEVELS, FORMAT_DEFINITIONS } from '../data/formats';
 import { useArchive } from '../hooks/useArchive';
@@ -414,6 +415,8 @@ export function SettingsPage() {
           </div>
         </div>
       </section>
+
+      <LicenceSection />
 
       {/* Confidentialité et sécurité des données */}
       <section className="rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] px-5 py-4">

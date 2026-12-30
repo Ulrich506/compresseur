@@ -37,7 +37,24 @@ Si une étape échoue, rien n'est publié. Seule la dernière tâche peut écrir
 | Mac Apple Silicon | `-macos-arm64.dmg`, `-macos-arm64.pkg` |
 | Mac Intel | `-macos-x64.dmg`, `-macos-x64.pkg` |
 
-## Signature (facultative, certificats payants)
+## Signature des versions (gratuite, recommandée)
+
+Une signature Ed25519 de `SHA256SUMS.txt` prouve que les fichiers viennent de RAUV SOCIETY. Une seule fois :
+
+```bash
+export RELEASE_SIGNING_PASSPHRASE='…'     # 12 caractères au moins
+npm run release -- create-key ~/cles-rauv/release.pem
+```
+
+1. Enregistrer `config/release-key.pub.pem` dans le dépôt.
+2. Ajouter les secrets `RELEASE_SIGNING_KEY` (contenu de `release.pem`) et `RELEASE_SIGNING_PASSPHRASE`.
+3. Garder une copie de `release.pem` hors ligne.
+
+Vérifier des fichiers téléchargés : `npm run release -- authenticate <dossier>`, ou la commande `openssl` donnée dans les notes de version. Sans clé configurée, la version est publiée sans signature et les notes n'en parlent pas.
+
+**Renouveler la clé** : déplacer l'ancienne clé privée, relancer `create-key`, remplacer les deux secrets et la clé publique, puis l'annoncer dans les notes. Les anciennes versions se vérifient avec la clé publique jointe à leur Release.
+
+## Signature Windows et macOS (facultative, certificats payants)
 
 Sans certificat, les paquets sont produits non signés : Windows et macOS affichent un avertissement. Pour signer, ajouter dans **Settings → Secrets and variables → Actions** :
 
@@ -46,5 +63,9 @@ Sans certificat, les paquets sont produits non signés : Windows et macOS affich
 | `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` | certificat Windows `.pfx` encodé en base64, et son mot de passe |
 | `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD` | certificat « Developer ID Application » `.p12` encodé en base64, et son mot de passe |
 | `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | notarisation Apple |
+
+Dès qu'un certificat est configuré, la fabrication échoue si un paquet n'est pas réellement signé. Un certificat Windows récent peut être fourni sur une clé matérielle ou un service en ligne plutôt qu'en `.pfx` : demander au vendeur un mode utilisable depuis GitHub Actions. Le fichier `.pkg` exige aussi un certificat « Developer ID Installer », à placer dans le même `.p12`.
+
+**Renouvellement** : les certificats expirent. Remplacer les secrets avant l'échéance, avec le même nom d'éditeur. Pour un certificat Windows, les fichiers horodatés restent valables après l'expiration.
 
 Ne jamais mettre ces valeurs dans le dépôt.

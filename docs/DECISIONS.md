@@ -27,6 +27,11 @@
 | 23 | Identifiant `com.rauvsociety.project-archive`, éditeur RAUV SOCIETY | identité demandée par le propriétaire, fixée avant toute publication | — |
 | 24 | L'icône installée reprend le logo de l'interface et de la maquette | l'ancienne icône bleue était un dessin différent | — |
 | 25 | Moteur Linux compilé sous Ubuntu 22.04 | reste compatible avec des distributions plus anciennes | dernière version d'Ubuntu |
+| 26 | Licences signées Ed25519, vérifiées hors connexion ; ni compte ni empreinte matérielle | **demande du propriétaire** ; rien n'est collecté, et une panne du serveur ne bloque aucun client | activation en ligne liée à la machine |
+| 27 | Ouvrir et extraire ne peut pas devenir payant | personne ne doit perdre l'accès à ses archives | — |
+| 28 | Empreinte du moteur dans `app.asar`, contrôlée avant lancement | le moteur est un fichier séparé qu'Electron ne contrôle pas | — |
+| 29 | Pas d'obfuscation JavaScript | voir [AUDIT_SECURITE.md](AUDIT_SECURITE.md) | javascript-obfuscator, bytenode |
+| 30 | Connexion limitée à la liste des révocations, seulement avec une licence installée et une adresse configurée | **demande du propriétaire** ; aucune par défaut | — |
 
 ## Fonctions volontairement absentes
 

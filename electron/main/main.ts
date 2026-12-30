@@ -2,20 +2,25 @@ import { existsSync, mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, dialog, Menu, session, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, Menu, session, shell, type IpcMainInvokeEvent } from 'electron';
 import type { AppInfo } from '../../shared/contracts';
 import { languageFor, setLanguage, t } from '../../shared/i18n';
-import { JOB_EVENT_CHANNEL } from '../preload/api.types';
+import { CHANNELS, JOB_EVENT_CHANNEL } from '../preload/api.types';
 import { blockNetwork, registerAppScheme, serveInterface } from './app-protocol';
+import { verifiedEngine, type EngineLocator } from './engine-integrity';
 import { ArchiveProcessManager } from './archive-process-manager';
+import { AppError } from './errors';
 import { HistoryRepository } from './history-repository';
 import { registerArchiveHandlers } from './ipc/archive.handlers';
 import { registerFilesystemHandlers } from './ipc/filesystem.handlers';
 import { registerHistoryHandlers } from './ipc/history.handlers';
 import { createHandle } from './ipc/register';
 import { cleanTemporary, registerSettingsHandlers } from './ipc/settings.handlers';
+import { registerLicenceHandlers } from './ipc/licence.handlers';
 import { JobManager } from './job-manager';
+import { LicenceManager } from './licence';
 import { FileLogger } from './logger';
+import { loadProductConfig } from './product-config';
 import type { Services } from './services';
 import { defaultSettings, SettingsRepository } from './settings-repository';
 import { StorageClient } from './storage-client';
@@ -24,6 +29,9 @@ import { createMainWindow, denyPermissions, isTrustedUrl, lockNavigation } from 
 const here = path.dirname(fileURLToPath(import.meta.url)); // electron/dist
 const projectRoot = path.resolve(here, '../..');
 const devServerUrl = app.isPackaged ? null : (process.env.PROJECT_ARCHIVE_DEV_URL ?? null);
+
+/** Remplacement réservé au développement et aux tests ; ignoré dans un paquet. */
+const product = loadProductConfig(app.isPackaged ? null : (process.env.PROJECT_ARCHIVE_PRODUCT_CONFIG ?? null));
 
 let mainWindow: BrowserWindow | null = null;
 let services: Services | null = null;
@@ -40,6 +48,12 @@ function workerPath(): string {
   return app.isPackaged
     ? path.join(process.resourcesPath, 'binaries', name)
     : path.join(projectRoot, 'electron/resources/binaries', process.platform, name);
+}
+
+/** Hors paquet, le moteur vient d'être compilé : il n'a pas d'empreinte de fabrication. */
+function locateEngine(logger: FileLogger): EngineLocator {
+  const manifest = app.isPackaged ? path.join(here, 'integrity.json') : process.env.PROJECT_ARCHIVE_INTEGRITY;
+  return manifest ? verifiedEngine(workerPath(), manifest, logger) : workerPath;
 }
 
 /** Propre à l'utilisateur : le moteur refuse une racine qui ne lui appartient pas. */
@@ -68,8 +82,11 @@ async function createServices(): Promise<Services> {
   const dataDirectory = path.join(app.getPath('userData'), 'data');
   const logger = new FileLogger(path.join(app.getPath('userData'), 'logs'));
   mkdirSync(dataDirectory, { recursive: true, mode: 0o700 });
-  const processes = new ArchiveProcessManager(workerPath(), logger);
-  const storage = new StorageClient(workerPath(), dataDirectory, logger);
+  const engine = locateEngine(logger);
+  const processes = new ArchiveProcessManager(engine, logger);
+  const storage = new StorageClient(engine, dataDirectory, logger);
+  const licence = new LicenceManager({ config: product.licensing, directory: dataDirectory, appVersion: app.getVersion(), logger });
+  void licence.refresh();
   const history = new HistoryRepository(storage);
   const folders = usualFolders();
   const systemLanguage = languageFor(app.getPreferredSystemLanguages());
@@ -82,6 +99,7 @@ async function createServices(): Promise<Services> {
     processes,
     history,
     settings: () => settings.get(),
+    requireFeatures: (features) => licence.require(features),
     logger,
     onJob: (job) => {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(JOB_EVENT_CHANNEL, job);
@@ -97,17 +115,19 @@ async function createServices(): Promise<Services> {
       version: app.getVersion(),
       engineVersion: failed ? null : engine.version,
       engineError: failed ? engine.message : null,
+      engineAltered: engine instanceof AppError && engine.code === 'ENGINE_ALTERED',
       electron: process.versions.electron,
       chromium: process.versions.chrome,
       platform: process.platform,
       arch: process.arch,
       dataDirectory,
       logDirectory: logger.directory,
+      onlineLicenceCheck: product.licensing.revocationUrl !== null,
       formats: failed ? {} : engine.formats,
       suggestedDestinations: folders,
     };
   };
-  const created: Services = { processes, storage, history, settings, jobs, logger, appInfo };
+  const created: Services = { processes, storage, history, settings, jobs, licence, logger, appInfo };
 
   // Un stockage en panne n'empêche pas l'application de s'ouvrir : l'interface l'affiche.
   try {
@@ -219,6 +239,8 @@ if (!app.requestSingleInstanceLock()) {
       registerFilesystemHandlers(handle, services, () => mainWindow);
       registerHistoryHandlers(handle, services);
       registerSettingsHandlers(handle, services);
+      registerLicenceHandlers(handle, services, () => mainWindow);
+      handle(CHANNELS.openDownloadPage, () => shell.openExternal(product.downloadUrl));
       await openWindow(services);
       mainWindow!.on('close', (event) => {
         if (quitAllowed) return;

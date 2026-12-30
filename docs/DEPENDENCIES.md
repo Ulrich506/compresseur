@@ -43,6 +43,7 @@ Ni Rayon ni Tokio : un worker traite un job, et la seule parallélisation est ce
 | `@types/react` | 19.3.4 | types TypeScript | MIT |
 | `@types/react-dom` | 19.3.0 | types TypeScript | MIT |
 | `@vitejs/plugin-react` | 6.4.0 | fabrication | MIT |
+| `@electron/asar` | 3.4.1 | contrôle du paquet fabriqué | MIT |
 | `electron` | 45.8.2 | application de bureau | MIT |
 | `electron-builder` | 26.18.0 | paquets | MIT |
 | `esbuild` | 0.28.2 | fabrication du processus principal et du preload | MIT |
@@ -58,6 +59,17 @@ Ni Rayon ni Tokio : un worker traite un job, et la seule parallélisation est ce
 
 Tout est déclaré en `devDependencies` : l’interface est assemblée à la fabrication et le paquet ne contient aucun `node_modules`.
 
+Le service de licences (`licence-server/`) n'a aucune dépendance : il emploie les modules `node:crypto`, `node:http` et `node:sqlite`.
+
 ## Vulnérabilités connues
 
-`npm audit` signale `tar`, `minimatch` et `semver`, employés par `electron-builder` 26.18.0. Ils servent uniquement à fabriquer les paquets, ne traitent que des fichiers du projet ou des téléchargements d'outils, et **ne sont pas distribués**. Aucune version stable d'`electron-builder` ne les corrige encore (la 27 est en préversion) ; `npm audit fix --force` installerait une version plus ancienne. À revoir à chaque mise à jour.
+Contrôle du 30 décembre 2026, avec `npm audit` et la base OSV : 127 crates et 460 paquets npm, tous issus des registres officiels.
+
+| Paquet | Avis | Employé par | Suite |
+|---|---|---|---|
+| `tar` 7.5.24 | 33 avis, gravité haute (extraction hors du dossier, déni de service) | `electron-builder`, fabrication seulement | forcé en 8.2.3 |
+| `minimatch` 9.0.9 et 10.2.6 | 2 avis, gravité moyenne | `electron-builder`, fabrication seulement | forcé en 11.0.31 |
+| `semver` 7.7.4 | 1 avis, gravité moyenne | `electron-builder`, fabrication seulement | 7.8.6 |
+| `chrono` 0.4.46 | RUSTSEC-2026-0543 : plus de mainteneur, **aucune faille** | moteur, et `zip` pour les dates | conservé ; à remplacer si une faille apparaît |
+
+`npm audit` : 0 vulnérabilité. Les versions forcées figurent dans `overrides` de `package.json` ; les retirer quand `electron-builder` les adoptera. GitHub refait ce contrôle à chaque modification.

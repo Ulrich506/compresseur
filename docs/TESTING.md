@@ -4,10 +4,11 @@
 |---|---|
 | `npm run lint` | typage strict |
 | `npm test` | tests unitaires et tests du processus principal avec le vrai worker |
+| `npm run test:server` | service de licences : paiements, retrait, révocation, limites, clés |
 | `npm run test:rust` | moteur : formats, sécurité, protocole |
 | `cargo clippy --workspace --all-targets -- -D warnings` | analyse statique |
 | `cargo fmt --all --check` | mise en forme |
-| `npm run test:e2e` | application complète : parcours, mise en page, sécurité, arrêt et reprise, CSP de développement, essais physiques, trois langues |
+| `npm run test:e2e` | application complète : parcours, mise en page, sécurité, arrêt et reprise, CSP de développement, essais physiques, trois langues, licences, moteur altéré |
 | `npm run test:package -- <exécutable>` | paquet fabriqué, sans accès de test privilégié |
 | `npm run release -- verify dist-electron linux-x64` | présence, taille et nature des paquets |
 | `CI=1 node tests/e2e/installed.mjs dist-electron` | installe, contrôle, essaie et désinstalle ; **machine jetable uniquement** |

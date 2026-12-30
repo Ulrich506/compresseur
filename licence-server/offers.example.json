@@ -1,0 +1,5 @@
+{
+  "demo-24h": { "priceId": "pri_A_REMPLACER", "type": "demo", "durationHours": 24, "features": ["create-7z", "encryption", "multipart"] },
+  "annuelle": { "priceId": "pri_A_REMPLACER", "type": "temporary", "durationHours": 8760, "features": ["create-7z", "encryption", "multipart"] },
+  "permanente": { "priceId": "pri_A_REMPLACER", "type": "permanent", "features": ["create-7z", "encryption", "multipart"], "maxMajor": 1 }
+}

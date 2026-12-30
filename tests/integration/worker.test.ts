@@ -33,14 +33,15 @@ afterEach(async () => {
 });
 
 function open() {
-  const storage = new StorageClient(WORKER, at('data'), silent);
+  const storage = new StorageClient(() => WORKER, at('data'), silent);
   storages.push(storage);
   const history = new HistoryRepository(storage);
   const settings = new SettingsRepository(storage, defaultSettings(at('out'), at('temp')));
-  const processes = new ArchiveProcessManager(WORKER, silent);
+  const processes = new ArchiveProcessManager(() => WORKER, silent);
   const waiting = new Map<string, (job: OperationJob) => void>();
   const jobs = new JobManager({
-    processes, history, settings: () => settings.get(), logger: silent, onCrash: async () => {},
+    processes, history, requireFeatures: () => {},
+    settings: () => settings.get(), logger: silent, onCrash: async () => {},
     onJob: (job) => isFinalStatus(job.status) && waiting.get(job.id)?.(job),
   });
   const settle = (job: OperationJob) => {
@@ -140,7 +141,7 @@ describe.skipIf(process.platform === 'win32')('worker défaillant', () => {
   const fake = (body: string) => {
     writeFileSync(at('worker.mjs'), `#!${process.execPath}\n${body}`);
     chmodSync(at('worker.mjs'), 0o755);
-    return new ArchiveProcessManager(at('worker.mjs'), silent, 300);
+    return new ArchiveProcessManager(() => at('worker.mjs'), silent, 300);
   };
   const start = (processes: ArchiveProcessManager, onEvent?: (event: WorkerEvent) => void) =>
     processes.run({ jobId: 'job', operation: 'compress', request: {}, tempDirectory: at('temp') }, onEvent);
@@ -156,7 +157,7 @@ describe.skipIf(process.platform === 'win32')('worker défaillant', () => {
   });
 
   it('signale un exécutable absent', async () => {
-    const outcome = await start(new ArchiveProcessManager(at('absent'), silent)).outcome;
+    const outcome = await start(new ArchiveProcessManager(() => at('absent'), silent)).outcome;
     expect(outcome).toMatchObject({ kind: 'failed', crashed: true });
   });
 

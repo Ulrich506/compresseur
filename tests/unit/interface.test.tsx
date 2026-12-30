@@ -28,9 +28,13 @@ beforeEach(() => {
   service = {
     getSettings: vi.fn(async () => settings),
     getAppInfo: vi.fn(async () => ({
-      version: '9.9.9', engineVersion: '9.9.9', engineError: null, electron: '1', chromium: '1', platform: 'linux', arch: 'x64',
-      dataDirectory: '/data', logDirectory: '/logs', formats: {}, suggestedDestinations: [],
+      version: '9.9.9', engineVersion: '9.9.9', engineError: null, engineAltered: false, electron: '1', chromium: '1', platform: 'linux', arch: 'x64',
+      dataDirectory: '/data', logDirectory: '/logs', onlineLicenceCheck: false, formats: {}, suggestedDestinations: [],
     })),
+    getLicence: vi.fn(async () => ({
+      available: false, status: 'none', id: null, type: null, issuedMs: null, expiresMs: null, paidFeatures: [], unlockedFeatures: [],
+    })),
+    importLicence: vi.fn(unused), removeLicence: vi.fn(unused), openDownloadPage: vi.fn(unused),
     getJobs: vi.fn(async () => []),
     getHistory: vi.fn(async () => []),
     subscribeToJobEvents: vi.fn((listener) => ((emit = listener), () => {})),

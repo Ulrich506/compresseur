@@ -35,6 +35,10 @@ const api: ProjectArchiveApi = {
   resetSettings: () => ipcRenderer.invoke(CHANNELS.resetSettings),
   cleanTemporaryFiles: () => ipcRenderer.invoke(CHANNELS.cleanTemporaryFiles),
   getAppInfo: () => ipcRenderer.invoke(CHANNELS.getAppInfo),
+  getLicence: () => ipcRenderer.invoke(CHANNELS.getLicence),
+  importLicence: () => ipcRenderer.invoke(CHANNELS.importLicence),
+  removeLicence: () => ipcRenderer.invoke(CHANNELS.removeLicence),
+  openDownloadPage: () => ipcRenderer.invoke(CHANNELS.openDownloadPage),
 };
 
 contextBridge.exposeInMainWorld('projectArchive', api);

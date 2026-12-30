@@ -238,12 +238,16 @@ export interface AppInfo {
   version: string;
   engineVersion: string | null;
   engineError: string | null;
+  /** Vrai si le moteur ne correspond pas à son empreinte de fabrication. */
+  engineAltered: boolean;
   electron: string;
   chromium: string;
   platform: string;
   arch: string;
   dataDirectory: string;
   logDirectory: string;
+  /** Vrai si cette version consulte en ligne la liste des licences révoquées. */
+  onlineLicenceCheck: boolean;
   formats: Partial<Record<ArchiveFormat, FormatCapabilities>>;
   /** Dossiers usuels qui existent réellement sur cette machine. */
   suggestedDestinations: Array<{ label: TextKey; path: string }>;

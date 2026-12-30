@@ -3,10 +3,13 @@
  *   check <tag>              le tag, package.json, Cargo.toml et CHANGELOG.md concordent
  *   verify <dossier> <cible> présence, taille et nature des paquets (cible : all, linux-x64…)
  *   checksums <dossier>      écrit SHA256SUMS.txt
+ *   create-key <fichier>     clé de signature des versions ; la clé publique va dans config/
+ *   sign <dossier>           signe SHA256SUMS.txt (RELEASE_SIGNING_KEY, RELEASE_SIGNING_PASSPHRASE)
+ *   authenticate <dossier>   vérifie la signature, puis l'empreinte de chaque fichier présent
  *   notes <tag>              notes de version tirées de CHANGELOG.md
  */
-import { createHash } from 'node:crypto';
-import { closeSync, createReadStream, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from 'node:crypto';
+import { closeSync, copyFileSync, createReadStream, existsSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -42,6 +45,16 @@ function bytes(file, length, position) {
   return buffer.toString('hex');
 }
 
+async function sha256(file) {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(file)) hash.update(chunk);
+  return hash.digest('hex');
+}
+
+const PUBLIC_KEY = path.join(root, 'config/release-key.pub.pem');
+const SUMS = 'SHA256SUMS.txt';
+const SIGNATURE = 'SHA256SUMS.txt.sig';
+
 const [command, argument, target] = process.argv.slice(2);
 const wanted = argument?.replace(/^v/, '');
 
@@ -67,12 +80,47 @@ if (command === 'check') {
 } else if (command === 'checksums') {
   const lines = [];
   for (const name of readdirSync(argument).filter((n) => n.startsWith(prefix)).sort()) {
-    const hash = createHash('sha256');
-    for await (const chunk of createReadStream(path.join(argument, name))) hash.update(chunk);
-    lines.push(`${hash.digest('hex')}  ${name}`);
+    lines.push(`${await sha256(path.join(argument, name))}  ${name}`);
   }
-  writeFileSync(path.join(argument, 'SHA256SUMS.txt'), `${lines.join('\n')}\n`);
+  writeFileSync(path.join(argument, SUMS), `${lines.join('\n')}\n`);
   console.log(lines.join('\n'));
+} else if (command === 'create-key') {
+  const passphrase = process.env.RELEASE_SIGNING_PASSPHRASE;
+  if (!argument || !passphrase || passphrase.length < 12) fail('Indiquez un fichier et RELEASE_SIGNING_PASSPHRASE (12 caractères au moins).');
+  if (path.resolve(argument).startsWith(root + path.sep)) fail('La clé privée doit être rangée hors du dépôt.');
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  writeFileSync(argument, privateKey.export({ format: 'pem', type: 'pkcs8', cipher: 'aes-256-cbc', passphrase }), { mode: 0o600, flag: 'wx' });
+  writeFileSync(PUBLIC_KEY, publicKey.export({ format: 'pem', type: 'spki' }));
+  console.log(`Clé privée chiffrée : ${argument}\nClé publique à enregistrer dans le dépôt : config/release-key.pub.pem`);
+} else if (command === 'sign') {
+  const pem = process.env.RELEASE_SIGNING_KEY;
+  if (!pem) {
+    // Aucune signature fictive : les notes de version n'en parlent que si le fichier existe.
+    console.log('Aucune clé RELEASE_SIGNING_KEY : version publiée sans signature.');
+  } else {
+    if (!existsSync(PUBLIC_KEY)) fail('config/release-key.pub.pem manque : personne ne pourrait vérifier la signature.');
+    const key = createPrivateKey({ key: pem, passphrase: process.env.RELEASE_SIGNING_PASSPHRASE });
+    const published = createPublicKey(readFileSync(PUBLIC_KEY));
+    if (!createPublicKey(key).equals(published)) fail('La clé privée ne correspond pas à config/release-key.pub.pem.');
+    writeFileSync(path.join(argument, SIGNATURE), sign(null, readFileSync(path.join(argument, SUMS)), key));
+    copyFileSync(PUBLIC_KEY, path.join(argument, 'rauv-society-release-key.pub.pem'));
+    console.log(`${SIGNATURE} créé.`);
+  }
+} else if (command === 'authenticate') {
+  const sums = readFileSync(path.join(argument, SUMS));
+  // La clé du dépôt fait foi, jamais celle téléchargée avec les paquets.
+  if (!verify(null, sums, createPublicKey(readFileSync(PUBLIC_KEY)), readFileSync(path.join(argument, SIGNATURE)))) fail('Signature invalide.');
+  if (!sums.toString().includes(`  ${prefix}-`)) fail(`Cette signature concerne une autre version que ${version}.`);
+  let count = 0;
+  for (const line of sums.toString().trim().split('\n')) {
+    const [expected, name] = line.split('  ');
+    const file = path.join(argument, name);
+    if (!existsSync(file)) continue;
+    if ((await sha256(file)) !== expected) fail(`Fichier modifié : ${name}`);
+    count += 1;
+  }
+  if (count === 0) fail('Aucun paquet à vérifier.');
+  console.log(`Signature authentique, ${count} fichier(s) intact(s).`);
 } else if (command === 'notes') {
   const text = changelog(wanted);
   if (!text) fail(`CHANGELOG.md n'a pas de section « ${wanted} ».`);
@@ -88,8 +136,18 @@ if (command === 'check') {
 | Mac Intel | \`${prefix}-macos-x64.dmg\` ou \`.pkg\` |
 
 Vérifier un téléchargement sous Linux : \`sha256sum --check --ignore-missing SHA256SUMS.txt\`.
+${
+  target && existsSync(path.join(target, SIGNATURE))
+    ? `
+Vérifier que la liste vient de RAUV SOCIETY (clé publique : \`rauv-society-release-key.pub.pem\`) :
 
+\`\`\`bash
+openssl pkeyutl -verify -pubin -inkey rauv-society-release-key.pub.pem -rawin -in ${SUMS} -sigfile ${SIGNATURE}
+\`\`\`
+`
+    : ''
+}
 © RAUV SOCIETY`);
 } else {
-  fail('Usage : node scripts/release.mjs check <tag> | verify <dossier> <cible> | checksums <dossier> | notes <tag>');
+  fail('Usage : node scripts/release.mjs check <tag> | verify <dossier> <cible> | checksums | create-key | sign | authenticate <dossier> | notes <tag> [dossier]');
 }

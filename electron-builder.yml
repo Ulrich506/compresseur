@@ -19,6 +19,7 @@ extraResources:
     to: LICENSE.txt
   - from: NOTICE
     to: NOTICE.txt
+beforePack: scripts/seal-engine.mjs
 afterPack: scripts/check-package.mjs
 asar: true
 electronLanguages: [fr, en-US]
