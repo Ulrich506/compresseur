@@ -1,5 +1,6 @@
-appId: com.project-archive
+appId: com.rauvsociety.project-archive
 productName: Project Archive
+copyright: Copyright © 2026 RAUV SOCIETY
 directories:
   output: dist-electron
   buildResources: electron/resources
@@ -16,11 +17,15 @@ extraResources:
     to: THIRD_PARTY_LICENSES.txt
   - from: LICENSE
     to: LICENSE.txt
+  - from: NOTICE
+    to: NOTICE.txt
 afterPack: scripts/check-package.mjs
 asar: true
 electronLanguages: [fr, en-US]
 # Aucune compilation de module natif : l'application n'en contient pas.
 npmRebuild: false
+# Pas de mise à jour automatique : aucun fichier de mise à jour dans les paquets.
+publish: null
 toolsets:
   # Lanceur statique : l'AppImage n'exige plus libfuse2, absente d'Ubuntu récent.
   appimage: 1.0.3
@@ -32,6 +37,8 @@ electronFuses:
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
   grantFileProtocolExtraPrivileges: false
+  # Apple Silicon refuse un exécutable modifié sans signature : au minimum une signature locale.
+  resetAdHocDarwinSignature: true
 linux:
   extraResources:
     - from: electron/resources/binaries/linux
@@ -41,27 +48,71 @@ linux:
   category: Utility
   icon: electron/resources/icons
   executableName: project-archive
-  maintainer: Project Archive Team <maintainer@project-archive.invalid>
+  vendor: RAUV SOCIETY
+  # Adresse anonyme fournie par GitHub : aucune adresse personnelle n'est publiée.
+  maintainer: RAUV SOCIETY <Ulrich506@users.noreply.github.com>
   synopsis: Compression et décompression locales
-  artifactName: ${name}-${version}-${arch}.${ext}
+  description: Compression, inspection et extraction locales d'archives ZIP, TAR.ZST, TAR.GZ, 7Z et RAR.
+  desktop:
+    entry:
+      Comment[en]: Compress and extract archives locally
+      Comment[fr]: Compresser et décompresser des archives localement
+      Comment[mg]: Hanakely sy hamoaka arisiva eto an-toerana
+      Keywords: archive;zip;7z;rar;tar;zst;compress;extract;
+      Keywords[fr]: archive;zip;7z;rar;tar;zst;compresser;décompresser;
+      Keywords[mg]: arisiva;zip;7z;rar;tar;zst;hanakely;hamoaka;
+  artifactName: ${name}-${version}-linux-${arch}.${ext}
+deb:
+  packageCategory: utils
+  # Liste d'electron-builder, plus libgbm1 et libasound2, sans lesquelles Chromium ne démarre pas.
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - libgbm1
+    - libasound2 | libasound2t64
 win:
   extraResources:
     - from: electron/resources/binaries/win32
       to: binaries
-  target: [nsis, portable]
-  icon: electron/resources/icon.png
+  # Le MSI exige WiX : il est fabriqué sous Windows (voir .github/workflows).
+  target: [nsis, msi, portable]
+  icon: electron/resources/icon.ico
 nsis:
   oneClick: false
+  differentialPackage: false
   allowToChangeInstallationDirectory: true
-  artifactName: ${name}-${version}-installateur.${ext}
+  # NSIS ne fournit pas le malagasy ; l'application, elle, le propose.
+  installerLanguages: [fr_FR, en_US]
+  displayLanguageSelector: true
+  installerIcon: electron/resources/icon.ico
+  uninstallerIcon: electron/resources/icon.ico
+  installerSidebar: electron/resources/installer-sidebar.bmp
+  uninstallerSidebar: electron/resources/installer-sidebar.bmp
+  installerHeader: electron/resources/installer-header.bmp
+  shortcutName: Project Archive
+  uninstallDisplayName: Project Archive ${version}
+  artifactName: ${name}-${version}-windows-${arch}-setup.${ext}
+msi:
+  oneClick: false
+  # Ne jamais changer : c'est ce qui permet à une version de remplacer la précédente.
+  upgradeCode: 7C0C6A53-7B1E-4C0B-9E0E-5B0B7A3E2D41
+  artifactName: ${name}-${version}-windows-${arch}.${ext}
 portable:
-  artifactName: ${name}-${version}-portable.${ext}
+  artifactName: ${name}-${version}-windows-${arch}-portable.${ext}
 mac:
   extraResources:
     - from: electron/resources/binaries/darwin
       to: binaries
-  target: [dmg, zip]
-  icon: electron/resources/icon.png
+  target: [dmg, pkg]
+  icon: electron/resources/icon.icns
+  artifactName: ${name}-${version}-macos-${arch}.${ext}
   category: public.app-category.utilities
   hardenedRuntime: true
   gatekeeperAssess: false

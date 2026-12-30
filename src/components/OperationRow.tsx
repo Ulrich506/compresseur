@@ -12,6 +12,7 @@ import {
   isJobActive,
 } from '../utils/formatters';
 import { StatusLabel } from './StatusLabel';
+import { t, translateMessage } from '../../shared/i18n';
 
 interface OperationRowProps {
   job: OperationJob;
@@ -31,15 +32,15 @@ export function OperationRow({
   const active = isJobActive(job.status);
   const activity =
     job.status === 'pending'
-      ? 'En file d’attente : aucun traitement n’a encore commencé'
+      ? t('En file d’attente : aucun traitement n’a encore commencé')
       : job.status === 'starting'
-      ? 'Démarrage du moteur'
+      ? t('Démarrage du moteur')
       : job.status === 'cancel_requested'
-      ? 'Annulation en cours : arrêt au prochain point sûr'
+      ? t('Annulation en cours : arrêt au prochain point sûr')
       : job.phase === 'publishing'
-      ? 'Publication du résultat'
+      ? t('Publication du résultat')
       : active
-      ? job.currentItem || 'Préparation…'
+      ? job.currentItem || t('Préparation…')
       : job.status === 'completed'
       ? job.outputPath
       : job.destinationPath;
@@ -69,7 +70,7 @@ export function OperationRow({
               {job.name}
             </h3>
             <span className="text-[12px] text-slate-500 dark:text-[#768396]">
-              {job.type === 'compress' ? 'Compression' : 'Extraction'} ·{' '}
+              {job.type === 'compress' ? t('Compression') : t('Extraction')} ·{' '}
               {job.format.toUpperCase()}
             </span>
           </div>
@@ -93,20 +94,20 @@ export function OperationRow({
       <progress
         max={100}
         value={indeterminate ? undefined : job.progress}
-        aria-label={`Progression de ${job.name}`}
+        aria-label={t('Progression de {0}', job.name)}
         className={`operation-progress ${tone}`}
       />
 
       {/* Message d'erreur explicite si applicable */}
       {job.status === 'error' && job.error && (
         <p className="text-[12.5px] text-red-700 dark:text-red-400 bg-red-50/70 dark:bg-red-950/30 border border-red-200/70 dark:border-red-900/50 rounded-md px-3 py-2">
-          {job.error.message}
+          {translateMessage(job.error.message)}
         </p>
       )}
 
       {job.warnings.length > 0 && (
         <p className="text-[12.5px] text-amber-800 dark:text-amber-300">
-          {job.warnings.length} avertissement(s) — voir les détails.
+          {t('{0} avertissement(s) — voir les détails.', job.warnings.length)}
         </p>
       )}
 
@@ -114,17 +115,17 @@ export function OperationRow({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-slate-600 dark:text-[#9BA7B8] tabular-nums">
           <span>
-            Volume :{' '}
+            {t('Volume :')}{' '}
             <strong className="font-mono font-medium text-slate-800 dark:text-[#E6ECF2]">
               {formatBytes(job.processedBytes)}
             </strong>{' '}
-            / <span className="font-mono">{job.totalBytes === null ? 'inconnu' : formatBytes(job.totalBytes)}</span>
+            / <span className="font-mono">{job.totalBytes === null ? t('inconnu') : formatBytes(job.totalBytes)}</span>
           </span>
           <span className="text-slate-300 dark:text-[#2C3545]" aria-hidden="true">
             ·
           </span>
           <span>
-            Éléments :{' '}
+            {t('Éléments :')}{' '}
             <strong className="font-mono font-medium text-slate-800 dark:text-[#E6ECF2]">{job.processedEntries}</strong>
             {job.totalEntries !== null && (
               <>
@@ -137,7 +138,7 @@ export function OperationRow({
             ·
           </span>
           <span>
-            Vitesse :{' '}
+            {t('Vitesse :')}{' '}
             <strong className="font-mono font-medium text-slate-800 dark:text-[#E6ECF2]">
               {active ? formatSpeed(job.speedBytesPerSec) : '—'}
             </strong>
@@ -146,7 +147,7 @@ export function OperationRow({
             ·
           </span>
           <span>
-            Écoulé :{' '}
+            {t('Écoulé :')}{' '}
             <strong className="font-mono font-medium text-slate-800 dark:text-[#E6ECF2]">
               {formatDuration(job.elapsedMs)}
             </strong>
@@ -155,7 +156,7 @@ export function OperationRow({
             ·
           </span>
           <span>
-            Restant :{' '}
+            {t('Restant :')}{' '}
             <strong className="font-mono font-medium text-slate-800 dark:text-[#E6ECF2]">
               {active ? formatDuration(job.etaMs) : job.status === 'completed' ? '0 s' : '—'}
             </strong>
@@ -170,7 +171,7 @@ export function OperationRow({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#2C3545] text-[12.5px] font-medium text-slate-700 dark:text-[#C5CFDC] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap"
             >
               <Square className="w-3 h-3 fill-current" />
-              <span>Annuler</span>
+              <span>{t('Annuler')}</span>
             </button>
           )}
 
@@ -181,7 +182,7 @@ export function OperationRow({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[12.5px] font-medium transition-colors cursor-pointer whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Recommencer</span>
+              <span>{t('Recommencer')}</span>
             </button>
           )}
 
@@ -192,7 +193,7 @@ export function OperationRow({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#2C3545] text-[12.5px] font-medium text-slate-700 dark:text-[#C5CFDC] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap"
             >
               <FolderOpen className="w-3.5 h-3.5" />
-              <span>Ouvrir le dossier</span>
+              <span>{t('Ouvrir le dossier')}</span>
             </button>
           )}
 
@@ -202,7 +203,7 @@ export function OperationRow({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#2C3545] text-[12.5px] font-medium text-slate-700 dark:text-[#C5CFDC] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap"
           >
             <Eye className="w-3.5 h-3.5" />
-            <span>Détails</span>
+            <span>{t('Détails')}</span>
           </button>
         </div>
       </div>

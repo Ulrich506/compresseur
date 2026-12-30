@@ -34,7 +34,7 @@ describe('paramètres', () => {
   it('refuse clés inconnues et valeurs hors bornes', () => {
     for (const patch of [
       { inconnu: 1 }, { __proto__: null, constructor: 1 }, { maxConcurrentJobs: 99 }, { theme: 'rose' },
-      { defaultFormat: 'rar' }, { language: 'en' }, { defaultDestination: 'relatif' }, { tempDirectoryPath: '' },
+      { defaultFormat: 'rar' }, { language: 'de' }, { defaultDestination: 'relatif' }, { tempDirectoryPath: '' },
       { schemaVersion: 2 }, { securityLimits: { ...DEFAULT_LIMITS, maxEntries: 0 } },
       { securityLimits: { maxEntries: 5 } }, null, [], 'x',
     ]) {

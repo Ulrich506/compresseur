@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, dialog, Menu, session, type IpcMainInvokeEvent } from 'electron';
 import type { AppInfo } from '../../shared/contracts';
+import { languageFor, setLanguage, t } from '../../shared/i18n';
 import { JOB_EVENT_CHANNEL } from '../preload/api.types';
 import { blockNetwork, registerAppScheme, serveInterface } from './app-protocol';
 import { ArchiveProcessManager } from './archive-process-manager';
@@ -71,9 +72,11 @@ async function createServices(): Promise<Services> {
   const storage = new StorageClient(workerPath(), dataDirectory, logger);
   const history = new HistoryRepository(storage);
   const folders = usualFolders();
+  const systemLanguage = languageFor(app.getPreferredSystemLanguages());
+  setLanguage(systemLanguage);
   const settings = new SettingsRepository(
     storage,
-    defaultSettings(folders[0]?.path ?? app.getPath('home'), defaultTempDirectory())
+    defaultSettings(folders[0]?.path ?? app.getPath('home'), defaultTempDirectory(), systemLanguage)
   );
   const jobs = new JobManager({
     processes,
@@ -109,6 +112,7 @@ async function createServices(): Promise<Services> {
   // Un stockage en panne n'empêche pas l'application de s'ouvrir : l'interface l'affiche.
   try {
     await settings.load();
+    setLanguage(settings.get().language);
     logger.level = settings.get().logLevel;
     const interrupted = await history.markInterrupted();
     const report = await cleanTemporary(created, settings.get().tempDirectoryPath);
@@ -135,18 +139,19 @@ async function confirmQuit({ jobs }: Services): Promise<void> {
   const count = jobs.activeCount();
   const options = {
     type: 'warning' as const,
-    title: 'Opérations en cours',
-    message: count > 1 ? `${count} opérations sont encore en cours.` : 'Une opération est encore en cours.',
-    detail:
-      'Une opération annulée ne laisse aucun fichier partiel et vos fichiers d’origine restent intacts. Elle ne reprendra pas à la prochaine ouverture.',
-    buttons: ['Revenir à l’application', 'Attendre la fin puis quitter', 'Annuler les opérations et quitter'],
+    title: t('Opérations en cours'),
+    message: count > 1 ? t('{0} opérations sont encore en cours.', count) : t('Une opération est encore en cours.'),
+    detail: t(
+      'Une opération annulée ne laisse aucun fichier partiel et vos fichiers d’origine restent intacts. Elle ne reprendra pas à la prochaine ouverture.'
+    ),
+    buttons: [t('Revenir à l’application'), t('Attendre la fin puis quitter'), t('Annuler les opérations et quitter')],
     defaultId: 0,
     cancelId: 0,
     noLink: true,
   };
   const { response } = mainWindow ? await dialog.showMessageBox(mainWindow, options) : await dialog.showMessageBox(options);
   quitWhenIdle = response !== 0;
-  mainWindow?.setTitle(quitWhenIdle ? 'Project Archive — fermeture à la fin des opérations' : 'Project Archive');
+  mainWindow?.setTitle(quitWhenIdle ? t('Project Archive — fermeture à la fin des opérations') : 'Project Archive');
   if (response === 2) jobs.cancelAll();
   if (quitWhenIdle) {
     void jobs.whenIdle().then(() => {
@@ -222,7 +227,7 @@ if (!app.requestSingleInstanceLock()) {
       });
     })
     .catch((error) => {
-      dialog.showErrorBox('Project Archive', `L’application n’a pas pu démarrer.\n${error}`);
+      dialog.showErrorBox('Project Archive', `${t('L’application n’a pas pu démarrer.')}\n${error}`);
       quitAllowed = true;
       app.quit();
     });

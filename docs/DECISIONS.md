@@ -18,11 +18,15 @@
 | 14 | Le mot de passe n'est pas conservé pour « Recommencer » | limiter la durée de vie des secrets | mémoire du processus principal |
 | 15 | Paquets AppImage et deb | l'AppImage ne s'installe pas ; le deb fournit le profil AppArmor nécessaire au bac à sable | Flatpak, Snap |
 | 16 | Lanceur AppImage statique (`toolsets.appimage`) | l'ancien exige `libfuse2`, absente d'Ubuntu récent : l'AppImage ne démarrait pas | demander l'installation de `libfuse2` |
-| 17 | Français seul ; l'anglais est affiché « à venir » | aucune traduction n'est prévue dans une phase du cahier | traduction partielle |
+| 17 | Français, anglais et malagasy ; le texte français sert de clé | **demande du propriétaire** ; aucune dépendance, et la compilation refuse une traduction manquante | bibliothèque d'internationalisation |
 | 18 | En développement, Vite reçoit un nonce CSP aléatoire à chaque lancement | son client crée des balises `<style>` : le nonce les autorise seules | `unsafe-inline` |
 | 19 | Balise `<progress>` native, sans valeur quand le total est inconnu | aucun style en ligne, aucun pourcentage inventé | `div` dont la largeur est calculée |
 | 20 | États `starting` et `interrupted` distincts | « Initialisation » n’est pas une analyse, un arrêt brutal n’est pas une erreur du moteur | les confondre avec `analyzing` et `error` |
 | 21 | Un dossier de moteur par système, contrôlé à la fabrication (`scripts/check-package.mjs`) | un paquet Windows avait embarqué le moteur Linux : la fabrication s’arrête désormais | un dossier commun |
+| 22 | Les messages du moteur restent en français et sont traduits à l'affichage | le moteur ignore l'interface ; l'historique suit la langue choisie | traduire dans Rust |
+| 23 | Identifiant `com.rauvsociety.project-archive`, éditeur RAUV SOCIETY | identité demandée par le propriétaire, fixée avant toute publication | — |
+| 24 | L'icône installée reprend le logo de l'interface et de la maquette | l'ancienne icône bleue était un dessin différent | — |
+| 25 | Moteur Linux compilé sous Ubuntu 22.04 | reste compatible avec des distributions plus anciennes | dernière version d'Ubuntu |
 
 ## Fonctions volontairement absentes
 

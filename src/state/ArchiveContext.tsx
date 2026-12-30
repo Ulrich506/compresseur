@@ -19,6 +19,7 @@ import {
 } from '../../shared/contracts';
 import { errorCode, errorMessage, type ArchiveService } from '../services/archiveService';
 import { isJobActive } from '../utils/formatters';
+import { setLanguage, t, translateMessage } from '../../shared/i18n';
 
 export type AppSection = 'home' | 'operations' | 'history' | 'settings';
 export type HomeMode = 'compress' | 'extract';
@@ -83,6 +84,8 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
 
   const settingsRef = useRef<AppSettings | null>(null);
   settingsRef.current = settings;
+  // Avant le rendu des enfants : tous relisent leurs textes dans la nouvelle langue.
+  if (settings) setLanguage(settings.language);
   const toastTimersRef = useRef<Map<string, number>>(new Map());
 
   const dismissToast = useCallback((id: string) => {
@@ -120,33 +123,33 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
           if (errorCode(error) === 'INVALID_REQUEST') return service.revealPath(result.outputPath);
           throw error;
         });
-      action.catch((error) => notifyError('Impossible d’ouvrir le résultat', error));
+      action.catch((error) => notifyError(t('Impossible d’ouvrir le résultat'), error));
     },
     [notifyError, service]
   );
 
   const announceEnd = useCallback(
     (job: OperationJob) => {
-      const label = job.type === 'compress' ? 'Compression' : 'Extraction';
+      const compress = job.type === 'compress';
       if (job.status === 'completed') {
         notify({
-          title: `${label} terminée`,
+          title: t(compress ? 'Compression terminée' : 'Extraction terminée'),
           description: `${job.name} — ${job.destinationPath}`,
           tone: job.warnings.length > 0 ? 'warning' : 'success',
-          actionLabel: 'Ouvrir le dossier',
+          actionLabel: t('Ouvrir le dossier'),
           onAction: () => openResult(job),
         });
         if (settingsRef.current?.afterOperation === 'open_destination') openResult(job);
       } else if (job.status === 'error') {
         notify({
-          title: job.type === 'compress' ? 'Échec de la compression' : 'Échec de l’extraction',
-          description: `${job.name} — ${job.error?.message ?? ''}`,
+          title: job.type === 'compress' ? t('Échec de la compression') : t('Échec de l’extraction'),
+          description: `${job.name} — ${translateMessage(job.error?.message ?? '')}`,
           tone: 'error',
-          actionLabel: 'Opérations',
+          actionLabel: t('Opérations'),
           onAction: () => setActiveSection('operations'),
         });
       } else {
-        notify({ title: `${label} annulée`, description: `${job.name} — aucun fichier partiel conservé.`, tone: 'warning' });
+        notify({ title: t(compress ? 'Compression annulée' : 'Extraction annulée'), description: t('{0} — aucun fichier partiel conservé.', job.name), tone: 'warning' });
       }
     },
     [notify, openResult]
@@ -170,7 +173,7 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
         setJobs(currentJobs);
       })
       .catch((error) => setStartupError(errorMessage(error)));
-    loadHistory().catch((error) => notifyError('Historique indisponible', error));
+    loadHistory().catch((error) => notifyError(t('Historique indisponible'), error));
     return unsubscribe;
   }, [announceEnd, loadHistory, notifyError, service]);
 
@@ -180,7 +183,9 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
   }, []);
 
   useEffect(() => {
-    if (settings) document.documentElement.classList.toggle('dark', settings.theme === 'dark');
+    if (!settings) return;
+    document.documentElement.classList.toggle('dark', settings.theme === 'dark');
+    document.documentElement.lang = settings.language;
   }, [settings]);
 
   const announceStart = useCallback(
@@ -190,10 +195,10 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
         return;
       }
       notify({
-        title: job.type === 'compress' ? 'Compression lancée' : 'Extraction lancée',
-        description: job.status === 'pending' ? `${job.name} — en file d’attente.` : job.name,
+        title: job.type === 'compress' ? t('Compression lancée') : t('Extraction lancée'),
+        description: job.status === 'pending' ? t('{0} — en file d’attente.', job.name) : job.name,
         tone: 'info',
-        actionLabel: 'Voir',
+        actionLabel: t('Voir'),
         onAction: () => setActiveSection('operations'),
       });
     },
@@ -214,17 +219,17 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
   );
 
   const startCompression = useCallback(
-    (request: CompressionRequest) => launch('Compression impossible', () => service.startCompression(request)),
+    (request: CompressionRequest) => launch(t('Compression impossible'), () => service.startCompression(request)),
     [launch, service]
   );
   const startExtraction = useCallback(
-    (request: ExtractionRequest) => launch('Extraction impossible', () => service.startExtraction(request)),
+    (request: ExtractionRequest) => launch(t('Extraction impossible'), () => service.startExtraction(request)),
     [launch, service]
   );
 
   const cancelJob = useCallback(
     (jobId: string) => {
-      service.cancelJob(jobId).catch((error) => notifyError('Annulation impossible', error));
+      service.cancelJob(jobId).catch((error) => notifyError(t('Annulation impossible'), error));
     },
     [notifyError, service]
   );
@@ -234,7 +239,7 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
       service.retryJob(jobId).then(announceStart, (error) => {
         const job = jobs.find((item) => item.id === jobId);
         if (errorCode(error) === 'PASSWORD_REQUIRED' && job) setPasswordRetry(job);
-        else notifyError('Impossible de recommencer', error);
+        else notifyError(t('Impossible de recommencer'), error);
       });
     },
     [announceStart, jobs, notifyError, service]
@@ -244,13 +249,13 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
     (password: string | null) => {
       const job = passwordRetry;
       setPasswordRetry(null);
-      if (job && password) void launch('Impossible de recommencer', () => service.retryJob(job.id, password));
+      if (job && password) void launch(t('Impossible de recommencer'), () => service.retryJob(job.id, password));
     },
     [launch, passwordRetry, service]
   );
 
   const clearFinishedJobs = useCallback(() => {
-    service.clearFinishedJobs().then(setJobs, (error) => notifyError('Action impossible', error));
+    service.clearFinishedJobs().then(setJobs, (error) => notifyError(t('Action impossible'), error));
   }, [notifyError, service]);
 
   const deleteHistoryEntry = useCallback(
@@ -261,11 +266,11 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
         .then(
           () =>
             notify({
-              title: 'Entrée retirée de l’historique',
-              description: 'Le fichier correspondant sur le disque n’a pas été modifié.',
+              title: t('Entrée retirée de l’historique'),
+              description: t('Le fichier correspondant sur le disque n’a pas été modifié.'),
               tone: 'info',
             }),
-          (error) => notifyError('Suppression impossible', error)
+          (error) => notifyError(t('Suppression impossible'), error)
         );
     },
     [loadHistory, notify, notifyError, service]
@@ -278,18 +283,18 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
       .then(
         () =>
           notify({
-            title: 'Historique vidé',
-            description: 'Les archives et fichiers originaux restent intacts.',
+            title: t('Historique vidé'),
+            description: t('Les archives et fichiers originaux restent intacts.'),
             tone: 'info',
           }),
-        (error) => notifyError('Suppression impossible', error)
+        (error) => notifyError(t('Suppression impossible'), error)
       );
   }, [loadHistory, notify, notifyError, service]);
 
   const refreshHistory = useCallback(() => {
     loadHistory().then(
-      () => notify({ title: 'Historique actualisé', tone: 'info' }),
-      (error) => notifyError('Historique indisponible', error)
+      () => notify({ title: t('Historique actualisé'), tone: 'info' }),
+      (error) => notifyError(t('Historique indisponible'), error)
     );
   }, [loadHistory, notify, notifyError]);
 
@@ -297,9 +302,11 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
     async <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
       try {
         setSettings(await service.updateSettings({ [key]: value }));
+        // Une notification déjà affichée resterait dans l'ancienne langue.
+        if (key === 'language') setToasts([]);
         return true;
       } catch (error) {
-        notifyError('Paramètre non enregistré', error);
+        notifyError(t('Paramètre non enregistré'), error);
         return false;
       }
     },
@@ -311,12 +318,12 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
       (next) => {
         setSettings(next);
         notify({
-          title: 'Paramètres réinitialisés',
-          description: 'L’historique et vos fichiers n’ont pas été modifiés.',
+          title: t('Paramètres réinitialisés'),
+          description: t('L’historique et vos fichiers n’ont pas été modifiés.'),
           tone: 'info',
         });
       },
-      (error) => notifyError('Réinitialisation impossible', error)
+      (error) => notifyError(t('Réinitialisation impossible'), error)
     );
   }, [notify, notifyError, service]);
 
@@ -324,16 +331,16 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
     service.cleanTemporaryFiles().then(
       ({ deletedCount, skipped }) =>
         notify({
-          title: deletedCount > 0 ? 'Nettoyage terminé' : 'Rien à nettoyer',
+          title: deletedCount > 0 ? t('Nettoyage terminé') : t('Rien à nettoyer'),
           description:
             skipped.length > 0
-              ? `${deletedCount} élément(s) supprimé(s), ${skipped.length} laissé(s) en place par prudence.`
+              ? t('{0} élément(s) supprimé(s), {1} laissé(s) en place par prudence.', deletedCount, skipped.length)
               : deletedCount > 0
-                ? `${deletedCount} élément(s) temporaire(s) de Project Archive supprimé(s).`
-                : 'Aucun fichier temporaire abandonné.',
+                ? t('{0} élément(s) temporaire(s) de Project Archive supprimé(s).', deletedCount)
+                : t('Aucun fichier temporaire abandonné.'),
           tone: skipped.length > 0 ? 'warning' : 'success',
         }),
-      (error) => notifyError('Nettoyage impossible', error)
+      (error) => notifyError(t('Nettoyage impossible'), error)
     );
   }, [notify, notifyError, service]);
 
@@ -342,7 +349,7 @@ export function ArchiveProvider({ service, children }: { service: ArchiveService
   if (!settings) {
     return (
       <div className="flex h-screen items-center justify-center p-8 text-center text-[13.5px] text-slate-500 dark:text-[#768396]">
-        {startupError ? `Project Archive n’a pas pu démarrer : ${startupError}` : null}
+        {startupError ? t('Project Archive n’a pas pu démarrer : {0}', startupError) : null}
       </div>
     );
   }

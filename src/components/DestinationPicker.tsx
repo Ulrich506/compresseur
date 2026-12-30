@@ -7,6 +7,7 @@ import { Folder } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useArchive } from '../hooks/useArchive';
 import { errorMessage } from '../services/archiveService';
+import { t } from '../../shared/i18n';
 
 interface DestinationPickerProps {
   value: string;
@@ -20,7 +21,7 @@ interface DestinationPickerProps {
 export function DestinationPicker({
   value,
   onChange,
-  label = 'Dossier de destination',
+  label = t('Dossier de destination'),
   commitOnBlur = false,
   suggestions = true,
 }: DestinationPickerProps) {
@@ -37,7 +38,7 @@ export function DestinationPicker({
   const browse = () => {
     service.selectDestination(value || undefined).then(
       (path) => path && onChange(path),
-      (error) => notify({ title: 'Sélection impossible', description: errorMessage(error), tone: 'error' })
+      (error) => notify({ title: t('Sélection impossible'), description: errorMessage(error), tone: 'error' })
     );
   };
 
@@ -60,7 +61,7 @@ export function DestinationPicker({
             onKeyDown={(e) => {
               if (commitOnBlur && e.key === 'Enter') commit();
             }}
-            placeholder="Choisir un dossier…"
+            placeholder={t('Choisir un dossier…')}
             aria-label={label}
             className="w-full min-w-0 bg-transparent text-[13px] font-mono text-slate-900 dark:text-[#E6ECF2] placeholder:text-slate-400 focus:outline-none"
           />
@@ -68,10 +69,10 @@ export function DestinationPicker({
         <button
           type="button"
           onClick={browse}
-          aria-label={`Parcourir : ${label}`}
+          aria-label={t('Parcourir : {0}', label)}
           className="px-3 rounded-md border border-slate-200 dark:border-[#2C3545] bg-white dark:bg-[#141921] text-[12.5px] font-medium text-slate-800 dark:text-[#E6ECF2] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
-          Parcourir
+          {t('Parcourir')}
         </button>
       </div>
 
@@ -92,7 +93,7 @@ export function DestinationPicker({
                     : 'border-slate-200 dark:border-[#232B38] bg-slate-50 dark:bg-[#1A212C] text-slate-600 dark:text-[#9BA7B8] hover:text-slate-900 dark:hover:text-[#E6ECF2]'
                 }`}
               >
-                {preset.label}
+                {t(preset.label)}
               </button>
             );
           })}

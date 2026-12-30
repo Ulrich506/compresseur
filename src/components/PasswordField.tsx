@@ -5,6 +5,7 @@
 
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
+import { t } from '../../shared/i18n';
 
 interface PasswordFieldProps {
   id: string;
@@ -36,7 +37,7 @@ export function PasswordField({ id, label, value, onChange, placeholder, autoFoc
         <button
           type="button"
           onClick={() => setVisible(!visible)}
-          aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+          aria-label={visible ? t('Masquer le mot de passe') : t('Afficher le mot de passe')}
           className="px-2.5 py-2 text-slate-400 hover:text-slate-800 dark:hover:text-[#E6ECF2] cursor-pointer shrink-0"
         >
           {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

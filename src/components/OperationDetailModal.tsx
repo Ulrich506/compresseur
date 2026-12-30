@@ -17,6 +17,7 @@ import {
 } from '../utils/formatters';
 import { CopyablePath } from './CopyablePath';
 import { StatusLabel } from './StatusLabel';
+import { t, translateMessage } from '../../shared/i18n';
 
 interface OperationDetailModalProps {
   job: OperationJob | null;
@@ -56,15 +57,15 @@ export function OperationDetailModal({
               {job.name}
             </h2>
             <p className="mt-0.5 text-[12px] text-slate-500 dark:text-[#768396]">
-              {job.type === 'compress' ? 'Compression' : 'Extraction'} · {job.format.toUpperCase()}
+              {job.type === 'compress' ? t('Compression') : t('Extraction')} · {job.format.toUpperCase()}
               {job.level && ` · ${levelLabel(job.level)}`}
-              {job.encrypted && ' · Chiffrée'}
+              {job.encrypted && t(' · Chiffrée')}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer les détails"
+            aria-label={t('Fermer les détails')}
             className="p-1.5 rounded-md text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#1A212C] cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
@@ -81,64 +82,61 @@ export function OperationDetailModal({
 
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5 text-[13px]">
             <div>
-              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Volume source</dt>
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">{t('Volume source')}</dt>
               <dd className="mt-0.5 font-mono tabular-nums text-slate-900 dark:text-[#E6ECF2]">
                 {job.originalBytes === undefined && job.totalBytes === null
-                  ? 'Inconnu'
+                  ? t('Inconnu')
                   : formatBytes(job.originalBytes ?? job.totalBytes ?? 0)}
               </dd>
             </div>
             <div>
-              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Volume final</dt>
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">{t('Volume final')}</dt>
               <dd className="mt-0.5 font-mono tabular-nums text-slate-900 dark:text-[#E6ECF2]">
                 {job.status === 'completed' && job.finalBytes !== undefined
                   ? `${formatBytes(job.finalBytes)}${
                       job.type === 'compress'
                         ? ` (${computeCompressionDelta(job.originalBytes ?? 0, job.finalBytes)})`
                         : ''
-                    }${(job.volumeCount ?? 1) > 1 ? ` · ${job.volumeCount} volumes` : ''}`
-                  : 'Non publié'}
+                    }${(job.volumeCount ?? 1) > 1 ? t(' · {0} volumes', job.volumeCount) : ''}`
+                  : t('Non publié')}
               </dd>
             </div>
             <div>
-              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Éléments</dt>
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">{t('Éléments')}</dt>
               <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
-                {job.itemCount} fichier(s)
-                {job.folderCount > 0 ? ` · ${job.folderCount} dossier(s)` : ''}
+                {t('{0} fichier(s){1}', job.itemCount, job.folderCount > 0 ? t(' · {0} dossier(s)', job.folderCount) : '')}
               </dd>
             </div>
             <div>
-              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Démarré le</dt>
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">{t('Démarré le')}</dt>
               <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
                 {formatDateTime(job.createdAt)}
               </dd>
             </div>
             <div>
-              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Terminé le</dt>
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">{t('Terminé le')}</dt>
               <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
                 {job.completedAt ? formatDateTime(job.completedAt) : '—'}
               </dd>
             </div>
             <div>
-              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Vérification</dt>
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">{t('Vérification')}</dt>
               <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
                 {getVerificationLabel(job.verification, job.status)}
               </dd>
             </div>
             {job.conflictPolicy && (
               <div className="sm:col-span-2">
-                <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Conflits de nom</dt>
+                <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">{t('Conflits de nom')}</dt>
                 <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
                   {conflictLabel(job.conflictPolicy)}
                   {job.status === 'completed' &&
-                    ` · ${job.renamedCount ?? 0} renommé(s), ${job.skippedCount ?? 0} ignoré(s), ${
-                      job.overwrittenCount ?? 0
-                    } remplacé(s)`}
+                    t(' · {0} renommé(s), {1} ignoré(s), {2} remplacé(s)', job.renamedCount ?? 0, job.skippedCount ?? 0, job.overwrittenCount ?? 0)}
                 </dd>
               </div>
             )}
             <div className="sm:col-span-2">
-              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Destination</dt>
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">{t('Destination')}</dt>
               <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
                 <CopyablePath path={job.status === 'completed' ? job.outputPath : job.destinationPath} />
               </dd>
@@ -146,7 +144,7 @@ export function OperationDetailModal({
             {job.tempDirectory && (
               <div className="sm:col-span-2">
                 <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">
-                  Répertoire temporaire dédié
+                  {t('Répertoire temporaire dédié')}
                 </dt>
                 <dd className="mt-0.5">
                   <CopyablePath path={job.tempDirectory} />
@@ -154,7 +152,7 @@ export function OperationDetailModal({
               </div>
             )}
             <div className="sm:col-span-2">
-              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">Identifiant de tâche</dt>
+              <dt className="text-[11.5px] text-slate-500 dark:text-[#768396]">{t('Identifiant de tâche')}</dt>
               <dd className="mt-0.5 tabular-nums text-slate-900 dark:text-[#E6ECF2]">
                 <CopyablePath path={job.id} />
               </dd>
@@ -163,10 +161,10 @@ export function OperationDetailModal({
 
           {job.error && (
             <div className="rounded-md border border-red-200 dark:border-red-900/50 bg-red-50/70 dark:bg-red-950/30 p-3 text-[12.5px] text-red-700 dark:text-red-400">
-              <p>{job.error.message}</p>
+              <p>{translateMessage(job.error.message)}</p>
               {job.error.details && (
                 <p className="mt-1 font-mono text-[11.5px] break-words opacity-80">
-                  {job.error.code} · {job.error.details}
+                  {job.error.code} · {translateMessage(job.error.details)}
                 </p>
               )}
             </div>
@@ -174,10 +172,10 @@ export function OperationDetailModal({
 
           {job.warnings.length > 0 && (
             <div className="rounded-md border border-amber-300/70 dark:border-amber-500/40 bg-amber-50/70 dark:bg-amber-500/10 p-3 text-[12.5px] text-amber-900 dark:text-amber-200">
-              <h3 className="font-semibold">Avertissements</h3>
+              <h3 className="font-semibold">{t('Avertissements')}</h3>
               <ul className="mt-1 list-disc pl-4 space-y-0.5 break-words">
                 {job.warnings.map((warning, i) => (
-                  <li key={i}>{warning}</li>
+                  <li key={i}>{translateMessage(warning)}</li>
                 ))}
               </ul>
             </div>
@@ -185,7 +183,7 @@ export function OperationDetailModal({
 
           <div>
             <h3 className="text-[12px] font-medium text-slate-500 dark:text-[#768396] mb-1.5">
-              Source(s) · {job.sourcePaths.length}
+              {t('Source(s) · {0}', job.sourcePaths.length)}
             </h3>
             <ul className="space-y-1 max-h-32 overflow-y-auto">
               {job.sourcePaths.map((source) => (
@@ -198,7 +196,7 @@ export function OperationDetailModal({
 
           <div>
             <h3 className="text-[12.5px] font-semibold text-slate-800 dark:text-[#E6ECF2] mb-2.5">
-              Journal des étapes
+              {t('Journal des étapes')}
             </h3>
             <ol className="space-y-2">
               {job.stages.map((stage, idx) => (
@@ -229,7 +227,7 @@ export function OperationDetailModal({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Recommencer</span>
+              <span>{t('Recommencer')}</span>
             </button>
           )}
           {job.status === 'completed' && (
@@ -239,7 +237,7 @@ export function OperationDetailModal({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-200 dark:border-[#2C3545] bg-white dark:bg-[#141921] text-[13px] font-medium text-slate-800 dark:text-[#E6ECF2] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer"
             >
               <FolderOpen className="w-3.5 h-3.5" />
-              <span>Ouvrir le dossier</span>
+              <span>{t('Ouvrir le dossier')}</span>
             </button>
           )}
           <button
@@ -247,7 +245,7 @@ export function OperationDetailModal({
             onClick={onClose}
             className="px-3.5 py-2 rounded-md border border-slate-200 dark:border-[#2C3545] text-[13px] font-medium text-slate-700 dark:text-[#C5CFDC] hover:bg-slate-100 dark:hover:bg-[#1A212C] transition-colors cursor-pointer"
           >
-            Fermer
+            {t('Fermer')}
           </button>
         </div>
       </div>

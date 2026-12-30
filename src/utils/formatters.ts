@@ -10,15 +10,31 @@ import {
   type StageTimestamp,
   type Verification,
 } from '../../shared/contracts';
+import { currentLanguage, t } from '../../shared/i18n';
+
+/** Le français emploie la virgule décimale ; l'anglais et le malagasy, le point. */
+const localNumber = (value: string) => (currentLanguage() === 'fr' ? value.replace('.', ',') : value);
+
+/** Mois abrégés malagasy : Chromium ne fournit pas toujours cette langue. */
+const MALAGASY_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mey', 'Jon', 'Jol', 'Aog', 'Sep', 'Okt', 'Nov', 'Des'];
+
+function localDate(date: Date, options: Intl.DateTimeFormatOptions): string {
+  if (currentLanguage() !== 'mg') {
+    return new Intl.DateTimeFormat(currentLanguage() === 'fr' ? 'fr-FR' : 'en-GB', options).format(date);
+  }
+  const two = (value: number) => String(value).padStart(2, '0');
+  const day = options.day ? [two(date.getDate()), MALAGASY_MONTHS[date.getMonth()], options.year ? date.getFullYear() : ''] : [];
+  return [...day, `${two(date.getHours())}:${two(date.getMinutes())}`].filter(Boolean).join(' ');
+}
 
 export function formatBytes(bytes: number, decimals = 1): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0 o';
+  if (!Number.isFinite(bytes) || bytes <= 0) return `0 ${t('o')}`;
   const k = 1024;
-  const units = ['o', 'Ko', 'Mo', 'Go', 'To'];
+  const units = [t('o'), t('Ko'), t('Mo'), t('Go'), t('To')];
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), units.length - 1);
   const value = bytes / Math.pow(k, i);
   const formatted = i === 0 ? Math.round(value).toString() : value.toFixed(decimals);
-  return `${formatted.replace('.', ',')} ${units[i]}`;
+  return `${localNumber(formatted)} ${units[i]}`;
 }
 
 export function formatSpeed(bytesPerSec: number): string {
@@ -35,23 +51,23 @@ export function formatDuration(ms: number | null): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   if (minutes < 60) {
-    return `${minutes} min ${seconds.toString().padStart(2, '0')} s`;
+    return t('{0} min {1} s', minutes, seconds.toString().padStart(2, '0'));
   }
   const hours = Math.floor(minutes / 60);
   const remMinutes = minutes % 60;
-  return `${hours} h ${remMinutes.toString().padStart(2, '0')} min`;
+  return t('{0} h {1} min', hours, remMinutes.toString().padStart(2, '0'));
 }
 
 export function formatDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat('fr-FR', {
+  return localDate(date, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(date);
+  });
 }
 
 export function formatRelativeDate(iso: string): string {
@@ -63,30 +79,31 @@ export function formatRelativeDate(iso: string): string {
     date.getMonth() === now.getMonth() &&
     date.getFullYear() === now.getFullYear();
 
-  const timeStr = new Intl.DateTimeFormat('fr-FR', {
+  const timeStr = localDate(date, {
     hour: '2-digit',
     minute: '2-digit',
-  }).format(date);
+  });
 
   if (isToday) {
-    return `Aujourd'hui, ${timeStr}`;
+    return t('Aujourd\'hui, {0}', timeStr);
   }
 
-  return new Intl.DateTimeFormat('fr-FR', {
+  return localDate(date, {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(date);
+  });
 }
 
 export function computeCompressionDelta(originalBytes: number, finalBytes: number): string {
   if (originalBytes <= 0 || finalBytes <= 0) return '—';
   const ratio = ((finalBytes - originalBytes) / originalBytes) * 100;
-  const abs = Math.abs(ratio).toFixed(1).replace('.', ',');
-  if (ratio < -0.1) return `-${abs} %`;
-  if (ratio > 0.1) return `+${abs} %`;
-  return '0 %';
+  const percent = currentLanguage() === 'fr' ? ' %' : '%';
+  const abs = Math.abs(ratio).toFixed(1);
+  if (ratio < -0.1) return `-${localNumber(abs)}${percent}`;
+  if (ratio > 0.1) return `+${localNumber(abs)}${percent}`;
+  return `0${percent}`;
 }
 
 export function stripArchiveExtension(fileName: string): string {
@@ -106,34 +123,34 @@ export function suggestArchiveName(name: string): string {
 export function getJobStatusLabel(status: StageTimestamp['status']): string {
   switch (status) {
     case 'pending':
-      return 'En attente';
+      return t('En attente');
     case 'starting':
-      return 'Initialisation';
+      return t('Initialisation');
     case 'analyzing':
-      return 'Analyse';
+      return t('Analyse');
     case 'processing':
-      return 'En cours';
+      return t('En cours');
     case 'verifying':
-      return 'Vérification';
+      return t('Vérification');
     case 'publishing':
-      return 'Finalisation';
+      return t('Finalisation');
     case 'cancel_requested':
       return 'Annulation…';
     case 'completed':
-      return 'Terminée';
+      return t('Terminée');
     case 'cancelled':
-      return 'Annulée';
+      return t('Annulée');
     case 'error':
-      return 'Échec';
+      return t('Échec');
     case 'interrupted':
-      return 'Interrompue';
+      return t('Interrompue');
   }
 }
 
 export function getVerificationLabel(verification: Verification | undefined, status: JobStatus): string {
-  if (verification === 'passed') return 'Contrôles d’intégrité réussis';
-  if (verification === 'structure_only') return 'Structure valide (aucune somme de contrôle dans l’archive)';
-  return isFinalStatus(status) ? 'Non effectuée' : 'En attente';
+  if (verification === 'passed') return t('Contrôles d’intégrité réussis');
+  if (verification === 'structure_only') return t('Structure valide (aucune somme de contrôle dans l’archive)');
+  return isFinalStatus(status) ? t('Non effectuée') : t('En attente');
 }
 
 /** Vrai si un processus moteur travaille : une tâche en file n'est pas « en cours ». */

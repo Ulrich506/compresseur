@@ -8,6 +8,7 @@
 
 import type { AppErrorData, Result } from '../../shared/contracts';
 import type { ProjectArchiveApi } from '../../electron/preload/api.types';
+import { translateMessage } from '../../shared/i18n';
 
 type Unwrapped<T> = T extends (...args: infer A) => Promise<Result<infer R>> ? (...args: A) => Promise<R> : T;
 
@@ -26,7 +27,7 @@ export class ArchiveServiceError extends Error {
 }
 
 export function errorMessage(error: unknown): string {
-  return error instanceof ArchiveServiceError ? error.message : 'Une erreur inattendue est survenue.';
+  return translateMessage(error instanceof ArchiveServiceError ? error.message : 'Une erreur inattendue est survenue.');
 }
 
 export function errorCode(error: unknown): string | null {

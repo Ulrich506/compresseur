@@ -5,6 +5,7 @@
 
 import { AlertCircle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { useArchive } from '../hooks/useArchive';
+import { t } from '../../shared/i18n';
 
 export function ToastContainer() {
   const { toasts, dismissToast } = useArchive();
@@ -67,7 +68,7 @@ export function ToastContainer() {
             <button
               type="button"
               onClick={() => dismissToast(toast.id)}
-              aria-label="Fermer la notification"
+              aria-label={t('Fermer la notification')}
               className="p-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer shrink-0"
             >
               <X className="w-3.5 h-3.5" />

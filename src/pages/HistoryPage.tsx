@@ -21,6 +21,7 @@ import { useArchive } from '../hooks/useArchive';
 import { FORMAT_DEFINITIONS } from '../data/formats';
 import type { ArchiveFormat, FinalJobStatus, HistoryEntry, JobType } from '../../shared/contracts';
 import { formatBytes, formatDuration, formatRelativeDate } from '../utils/formatters';
+import { t } from '../../shared/i18n';
 
 type SortKey = 'name' | 'date' | 'size';
 
@@ -117,8 +118,8 @@ export function HistoryPage() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher par nom, format ou dossier…"
-              aria-label="Rechercher dans l’historique"
+              placeholder={t('Rechercher par nom, format ou dossier…')}
+              aria-label={t('Rechercher dans l’historique')}
               className="w-full min-w-0 bg-transparent text-[13px] text-slate-900 dark:text-[#E6ECF2] placeholder:text-slate-400 focus:outline-none"
             />
           </div>
@@ -127,21 +128,21 @@ export function HistoryPage() {
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as 'all' | JobType)}
-              aria-label="Filtrer par type"
+              aria-label={t('Filtrer par type')}
               className="px-3 py-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[12.5px] text-slate-800 dark:text-[#E6ECF2] cursor-pointer"
             >
-              <option value="all">Tous les types</option>
-              <option value="compress">Compression</option>
-              <option value="extract">Extraction</option>
+              <option value="all">{t('Tous les types')}</option>
+              <option value="compress">{t('Compression')}</option>
+              <option value="extract">{t('Extraction')}</option>
             </select>
 
             <select
               value={formatFilter}
               onChange={(e) => setFormatFilter(e.target.value as 'all' | ArchiveFormat)}
-              aria-label="Filtrer par format"
+              aria-label={t('Filtrer par format')}
               className="px-3 py-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[12.5px] text-slate-800 dark:text-[#E6ECF2] cursor-pointer"
             >
-              <option value="all">Tous les formats</option>
+              <option value="all">{t('Tous les formats')}</option>
               {FORMAT_DEFINITIONS.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.label}
@@ -156,14 +157,14 @@ export function HistoryPage() {
                   e.target.value as 'all' | FinalJobStatus
                 )
               }
-              aria-label="Filtrer par état"
+              aria-label={t('Filtrer par état')}
               className="px-3 py-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[12.5px] text-slate-800 dark:text-[#E6ECF2] cursor-pointer"
             >
-              <option value="all">Tous les états</option>
-              <option value="completed">Terminée</option>
-              <option value="cancelled">Annulée</option>
-              <option value="error">Échec</option>
-              <option value="interrupted">Interrompue</option>
+              <option value="all">{t('Tous les états')}</option>
+              <option value="completed">{t('Terminée')}</option>
+              <option value="cancelled">{t('Annulée')}</option>
+              <option value="error">{t('Échec')}</option>
+              <option value="interrupted">{t('Interrompue')}</option>
             </select>
 
             <button
@@ -172,15 +173,14 @@ export function HistoryPage() {
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[12.5px] font-medium text-slate-700 dark:text-[#C5CFDC] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Actualiser</span>
+              <span>{t('Actualiser')}</span>
             </button>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#1F2733] text-[12px] text-slate-500 dark:text-[#768396]">
           <span className="tabular-nums">
-            {filtered.length} entrée(s) affichée(s) · Supprimer une entrée ne supprime jamais le
-            fichier sur le disque.
+            {t('{0} entrée(s) affichée(s) · Supprimer une entrée ne supprime jamais le fichier sur le disque.', filtered.length)}
           </span>
 
           <div className="flex items-center gap-3">
@@ -195,7 +195,7 @@ export function HistoryPage() {
                 }}
                 className="font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
               >
-                Réinitialiser les filtres
+                {t('Réinitialiser les filtres')}
               </button>
             )}
 
@@ -205,14 +205,14 @@ export function HistoryPage() {
                 onClick={() => setConfirmClearAll(true)}
                 className="font-medium text-slate-600 dark:text-[#9BA7B8] hover:text-red-700 dark:hover:text-red-400 cursor-pointer"
               >
-                Vider l’historique
+                {t('Vider l’historique')}
               </button>
             )}
 
             {confirmClearAll && (
               <div className="flex items-center gap-2">
                 <span className="text-red-700 dark:text-red-400 font-medium">
-                  Confirmer ?
+                  {t('Confirmer ?')}
                 </span>
                 <button
                   type="button"
@@ -222,14 +222,14 @@ export function HistoryPage() {
                   }}
                   className="font-semibold text-red-700 dark:text-red-400 hover:underline cursor-pointer"
                 >
-                  Oui, vider
+                  {t('Oui, vider')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmClearAll(false)}
                   className="font-medium text-slate-600 dark:text-[#9BA7B8] hover:underline cursor-pointer"
                 >
-                  Annuler
+                  {t('Annuler')}
                 </button>
               </div>
             )}
@@ -244,11 +244,10 @@ export function HistoryPage() {
             <History className="w-5 h-5" />
           </div>
           <h2 className="text-[15px] font-semibold text-slate-900 dark:text-[#E6ECF2]">
-            Aucun historique disponible
+            {t('Aucun historique disponible')}
           </h2>
           <p className="mt-1.5 text-[13px] text-slate-500 dark:text-[#768396] max-w-md mx-auto">
-            Vos compressions et décompressions apparaîtront ici dès qu’une opération sera terminée,
-            annulée ou interrompue.
+            {t('Vos compressions et décompressions apparaîtront ici dès qu’une opération sera terminée, annulée ou interrompue.')}
           </p>
           <button
             type="button"
@@ -256,12 +255,12 @@ export function HistoryPage() {
             className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Nouvelle opération</span>
+            <span>{t('Nouvelle opération')}</span>
           </button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] px-6 py-12 text-center text-[13px] text-slate-500 dark:text-[#768396]">
-          Aucune entrée ne correspond aux critères de recherche sélectionnés.
+          {t('Aucune entrée ne correspond aux critères de recherche sélectionnés.')}
         </div>
       ) : (
         <div className="rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] overflow-hidden">
@@ -269,14 +268,14 @@ export function HistoryPage() {
             <table className="w-full text-left border-collapse min-w-[760px]">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-[#232B38] bg-slate-50/70 dark:bg-[#10151C] text-[12px] font-medium text-slate-500 dark:text-[#768396]">
-                  {sortHeader('name', 'Nom')}
-                  <th className="py-2.5 px-3">Opération</th>
-                  <th className="py-2.5 px-3">Format</th>
-                  {sortHeader('date', 'Date')}
-                  <th className="py-2.5 px-3 text-right">Durée</th>
-                  {sortHeader('size', 'Origine → Final', 'text-right')}
-                  <th className="py-2.5 px-3">État</th>
-                  <th className="py-2.5 px-4 text-right">Actions</th>
+                  {sortHeader('name', t('Nom'))}
+                  <th className="py-2.5 px-3">{t('Opération')}</th>
+                  <th className="py-2.5 px-3">{t('Format')}</th>
+                  {sortHeader('date', t('Date'))}
+                  <th className="py-2.5 px-3 text-right">{t('Durée')}</th>
+                  {sortHeader('size', t('Origine → Final'), 'text-right')}
+                  <th className="py-2.5 px-3">{t('État')}</th>
+                  <th className="py-2.5 px-4 text-right">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-[#1F2733] text-[13px]">
@@ -295,7 +294,7 @@ export function HistoryPage() {
                       </button>
                     </td>
                     <td className="py-3 px-3 text-slate-600 dark:text-[#9BA7B8] whitespace-nowrap">
-                      {entry.type === 'compress' ? 'Compression' : 'Extraction'}
+                      {entry.type === 'compress' ? t('Compression') : t('Extraction')}
                     </td>
                     <td className="py-3 px-3 font-mono text-[12.5px] text-slate-700 dark:text-[#C5CFDC] whitespace-nowrap">
                       {entry.format.toUpperCase()}
@@ -318,8 +317,8 @@ export function HistoryPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedEntry(entry)}
-                          title="Consulter les détails"
-                          aria-label={`Détails de ${entry.name}`}
+                          title={t('Consulter les détails')}
+                          aria-label={t('Détails de {0}', entry.name)}
                           className="p-1.5 rounded-md text-slate-400 hover:text-slate-900 dark:hover:text-[#E6ECF2] hover:bg-slate-100 dark:hover:bg-[#1A212C] transition-colors cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -328,8 +327,8 @@ export function HistoryPage() {
                           <button
                             type="button"
                             onClick={() => openResult(entry)}
-                            title="Ouvrir le résultat"
-                            aria-label={`Ouvrir le dossier de ${entry.name}`}
+                            title={t('Ouvrir le résultat')}
+                            aria-label={t('Ouvrir le dossier de {0}', entry.name)}
                             className="p-1.5 rounded-md text-slate-400 hover:text-slate-900 dark:hover:text-[#E6ECF2] hover:bg-slate-100 dark:hover:bg-[#1A212C] transition-colors cursor-pointer"
                           >
                             <FolderOpen className="w-3.5 h-3.5" />
@@ -338,8 +337,8 @@ export function HistoryPage() {
                         <button
                           type="button"
                           onClick={() => deleteHistoryEntry(entry.id)}
-                          title="Retirer de l’historique (le fichier reste intact)"
-                          aria-label={`Supprimer l’entrée ${entry.name}`}
+                          title={t('Retirer de l’historique (le fichier reste intact)')}
+                          aria-label={t('Supprimer l’entrée {0}', entry.name)}
                           className="p-1.5 rounded-md text-slate-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -357,7 +356,7 @@ export function HistoryPage() {
               onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
               className="w-full py-2.5 border-t border-slate-100 dark:border-[#1F2733] text-[12.5px] font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
             >
-              Afficher plus d’entrées ({filtered.length - visibleCount})
+              {t('Afficher plus d’entrées ({0})', filtered.length - visibleCount)}
             </button>
           )}
         </div>

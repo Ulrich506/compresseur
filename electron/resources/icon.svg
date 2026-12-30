@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <rect width="256" height="256" rx="32" fill="#2563EB"/>
-  <path d="M80 72h96v112H80z" fill="none" stroke="white" stroke-width="12" stroke-linejoin="round"/>
-  <path d="M128 72v112" stroke="white" stroke-width="8" stroke-linecap="round"/>
-  <path d="M104 120h48" stroke="white" stroke-width="8" stroke-linecap="round"/>
-  <path d="M128 152v32" stroke="white" stroke-width="8" stroke-linecap="round"/>
+<!-- Logo d'origine de l'application : mêmes tracés que src/components/BrandLogo.tsx (thème clair). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="none">
+  <rect x="2" y="2" width="24" height="24" rx="6" fill="#0F172A"/>
+  <path d="M8.5 9.5H19.5V12.25H8.5V9.5Z" fill="#FFFFFF"/>
+  <path d="M10.25 14H17.75V16.5H10.25V14Z" fill="#60A5FA"/>
+  <path d="M12.25 18.25H15.75V20.25H12.25V18.25Z" fill="#FFFFFF" fill-opacity="0.8"/>
 </svg>

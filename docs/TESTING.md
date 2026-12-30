@@ -7,8 +7,10 @@
 | `npm run test:rust` | moteur : formats, sécurité, protocole |
 | `cargo clippy --workspace --all-targets -- -D warnings` | analyse statique |
 | `cargo fmt --all --check` | mise en forme |
-| `npm run test:e2e` | application complète : parcours, mise en page, sécurité, arrêt et reprise, CSP de développement, essais physiques |
+| `npm run test:e2e` | application complète : parcours, mise en page, sécurité, arrêt et reprise, CSP de développement, essais physiques, trois langues |
 | `npm run test:package -- <exécutable>` | paquet fabriqué, sans accès de test privilégié |
+| `npm run release -- verify dist-electron linux-x64` | présence, taille et nature des paquets |
+| `CI=1 node tests/e2e/installed.mjs dist-electron` | installe, contrôle, essaie et désinstalle ; **machine jetable uniquement** |
 | `npm run bench -- --scenario big` | mesures, voir [BENCHMARKS.md](BENCHMARKS.md) |
 
 Avant `npm test` et `npm run test:e2e`, compiler avec `npm run build:all`.

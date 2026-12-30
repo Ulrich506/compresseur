@@ -40,6 +40,7 @@ import {
   mimeTypeFromName,
   suggestArchiveName,
 } from '../utils/formatters';
+import { t, translateMessage } from '../../shared/i18n';
 
 const baseName = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 
@@ -121,7 +122,7 @@ export function HomePage() {
     const known = new Set(selectedEntries.map((entry) => entry.path));
     const fresh = paths.filter((path) => !known.has(path));
     if (fresh.length < paths.length) {
-      notify({ title: 'Élément déjà sélectionné', description: 'Il n’a pas été ajouté une seconde fois.', tone: 'info' });
+      notify({ title: t('Élément déjà sélectionné'), description: t('Il n’a pas été ajouté une seconde fois.'), tone: 'info' });
     }
     if (fresh.length === 0) return;
     setAnalyzing(true);
@@ -133,7 +134,7 @@ export function HomePage() {
         return [...prev, ...analysis.entries.filter((entry) => !present.has(entry.path))];
       });
     } catch (error) {
-      notify({ title: 'Analyse impossible', description: errorMessage(error), tone: 'error' });
+      notify({ title: t('Analyse impossible'), description: errorMessage(error), tone: 'error' });
     } finally {
       setAnalyzing(false);
     }
@@ -195,7 +196,7 @@ export function HomePage() {
       if (code === 'PASSWORD_REQUIRED' || code === 'WRONG_PASSWORD') {
         setPasswordFor({ path, wrong: code === 'WRONG_PASSWORD' });
       } else if (code !== 'CANCELLED') {
-        notify({ title: 'Impossible d’inspecter l’archive', description: errorMessage(error), tone: 'error' });
+        notify({ title: t('Impossible d’inspecter l’archive'), description: errorMessage(error), tone: 'error' });
       }
     } finally {
       if (ticket === inspectionRef.current) setInspecting(null);
@@ -234,7 +235,7 @@ export function HomePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div
           role="tablist"
-          aria-label="Mode de travail"
+          aria-label={t('Mode de travail')}
           className="inline-flex items-center p-1 rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] self-start"
         >
           <button
@@ -249,7 +250,7 @@ export function HomePage() {
             }`}
           >
             <Archive className="w-4 h-4 shrink-0" />
-            <span>Compresser</span>
+            <span>{t('Compresser')}</span>
           </button>
           <button
             type="button"
@@ -263,12 +264,12 @@ export function HomePage() {
             }`}
           >
             <FolderOutput className="w-4 h-4 shrink-0" />
-            <span>Décompresser</span>
+            <span>{t('Décompresser')}</span>
           </button>
         </div>
 
         <p className="text-[12.5px] text-slate-500 dark:text-[#768396]">
-          Traitement local · Aucun fichier n’est envoyé vers Internet
+          {t('Traitement local · Aucun fichier n’est envoyé vers Internet')}
         </p>
       </div>
 
@@ -290,11 +291,11 @@ export function HomePage() {
                 className="rounded-lg border border-amber-300/70 dark:border-amber-500/40 bg-amber-50/70 dark:bg-amber-500/10 px-4 py-3 text-[12.5px] text-amber-900 dark:text-amber-200"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <p className="font-semibold">{problems.length} élément(s) non ajouté(s)</p>
+                  <p className="font-semibold">{t('{0} élément(s) non ajouté(s)', problems.length)}</p>
                   <button
                     type="button"
                     onClick={() => setProblems([])}
-                    aria-label="Fermer l’avertissement"
+                    aria-label={t('Fermer l’avertissement')}
                     className="p-0.5 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -303,7 +304,7 @@ export function HomePage() {
                 <ul className="mt-1.5 space-y-0.5 max-h-28 overflow-y-auto">
                   {problems.map((problem) => (
                     <li key={problem.path} className="break-all">
-                      <span className="font-mono">{problem.path}</span> — {problem.message}
+                      <span className="font-mono">{problem.path}</span> — {translateMessage(problem.message)}
                     </li>
                   ))}
                 </ul>
@@ -316,14 +317,14 @@ export function HomePage() {
                 <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-[#232B38] bg-slate-50/70 dark:bg-[#10151C]">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-slate-600 dark:text-[#9BA7B8] tabular-nums">
                     <span className="font-semibold text-slate-900 dark:text-[#E6ECF2]">
-                      {selectedEntries.length} élément(s) sélectionné(s)
+                      {t('{0} élément(s) sélectionné(s)', selectedEntries.length)}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span>{selectionTotals.fileCount} fichier(s)</span>
+                    <span>{t('{0} fichier(s)', selectionTotals.fileCount)}</span>
                     {selectionTotals.folderCount > 0 && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span>{selectionTotals.folderCount} dossier(s)</span>
+                        <span>{t('{0} dossier(s)', selectionTotals.folderCount)}</span>
                       </>
                     )}
                     <span aria-hidden="true">·</span>
@@ -338,7 +339,7 @@ export function HomePage() {
                     className="inline-flex items-center gap-1.5 text-[12px] font-medium text-slate-600 dark:text-[#9BA7B8] hover:text-red-700 dark:hover:text-red-400 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Vider la sélection</span>
+                    <span>{t('Vider la sélection')}</span>
                   </button>
                 </div>
 
@@ -367,23 +368,23 @@ export function HomePage() {
                             </p>
                             {entry.hidden && (
                               <span className="text-[11px] text-slate-500 dark:text-[#768396]">
-                                Fichier caché inclus
+                                {t('Fichier caché inclus')}
                               </span>
                             )}
                           </div>
                           <p className="mt-0.5 text-[12px] text-slate-500 dark:text-[#768396] tabular-nums truncate">
                             {entry.kind === 'folder'
-                              ? `Dossier · ${entry.fileCount} fichier(s) · ${entry.folderCount} sous-dossier(s)`
+                              ? t('Dossier · {0} fichier(s) · {1} sous-dossier(s)', entry.fileCount, entry.folderCount)
                               : entry.kind === 'link'
-                              ? 'Lien symbolique · conservé sans être suivi'
+                              ? t('Lien symbolique · conservé sans être suivi')
                               : mimeTypeFromName(entry.name)}
                             {entry.technicalFolders.length > 0 && (
-                              <> · Inclut {entry.technicalFolders.join(', ')}</>
+                              <>{' '}{t('· Inclut {0}', entry.technicalFolders.join(', '))}</>
                             )}
                           </p>
                           {entry.warnings.map((warning) => (
                             <p key={warning} className="mt-0.5 text-[12px] text-amber-800 dark:text-amber-300">
-                              {warning}
+                              {translateMessage(warning)}
                             </p>
                           ))}
                         </div>
@@ -396,7 +397,7 @@ export function HomePage() {
                         <button
                           type="button"
                           onClick={() => handleRemoveEntry(entry.path)}
-                          aria-label={`Retirer ${entry.name}`}
+                          aria-label={t('Retirer {0}', entry.name)}
                           className="p-1.5 rounded-md text-slate-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-[#1A212C] transition-colors cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -409,14 +410,13 @@ export function HomePage() {
                 {/* Note transparente sur la préservation */}
                 <div className="px-4 py-2.5 border-t border-slate-100 dark:border-[#1F2733] bg-slate-50/40 dark:bg-[#10151C] text-[12px] text-slate-500 dark:text-[#768396]">
                   {settings.preserveStructure
-                    ? 'Arborescence complète conservée. Les dossiers .git, node_modules, vendor, .config, build et dist ne sont jamais exclus automatiquement.'
-                    : 'Option « Conserver l’arborescence » désactivée dans les Paramètres.'}
+                    ? t('Arborescence complète conservée. Les dossiers .git, node_modules, vendor, .config, build et dist ne sont jamais exclus automatiquement.')
+                    : t('Option « Conserver l’arborescence » désactivée dans les Paramètres.')}
                   {!settings.includeHiddenFiles &&
-                    ' Les éléments cachés à l’intérieur des dossiers seront exclus, selon votre réglage dans les Paramètres.'}
+                    t(' Les éléments cachés à l’intérieur des dossiers seront exclus, selon votre réglage dans les Paramètres.')}
                   {selectionTotals.technicalFound.length > 0 && (
                     <span className="text-slate-700 dark:text-[#C5CFDC]">
-                      {' '}
-                      Détectés dans la sélection : {selectionTotals.technicalFound.join(', ')}.
+                      {' '}{t('Détectés dans la sélection : {0}.', selectionTotals.technicalFound.join(', '))}
                     </span>
                   )}
                 </div>
@@ -427,13 +427,13 @@ export function HomePage() {
           {/* Colonne droite : Paramètres de l'archive */}
           <aside className={SIDE_PANEL}>
             <h2 className="text-[14.5px] font-semibold text-slate-900 dark:text-[#E6ECF2]">
-              Configuration de l’archive
+              {t('Configuration de l’archive')}
             </h2>
 
             {/* Choix du format */}
             <div className="space-y-2">
               <p className="text-[12.5px] font-medium text-slate-700 dark:text-[#C5CFDC]">
-                Format
+                {t('Format')}
               </p>
               <div className="grid grid-cols-2 gap-2">
                 {FORMAT_DEFINITIONS.map((def) => {
@@ -458,13 +458,13 @@ export function HomePage() {
                         <span className="text-[13px] font-semibold font-mono">{def.label}</span>
                         {!isDisabled && (
                           <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#768396]">
-                            {def.strength}
+                            {t(def.strength)}
                           </p>
                         )}
                       </div>
                       {isDisabled && (
                         <span className="text-[11.5px] text-slate-400 dark:text-[#6B7789]">
-                          Lecture et extraction uniquement
+                          {t('Lecture et extraction uniquement')}
                         </span>
                       )}
                     </button>
@@ -472,14 +472,14 @@ export function HomePage() {
                 })}
               </div>
               <p className="text-[12px] text-slate-500 dark:text-[#768396]">
-                {currentFormatDef.description}
+                {t(currentFormatDef.description)}
               </p>
             </div>
 
             {/* Niveau de compression */}
             <div className="space-y-2">
               <p className="text-[12.5px] font-medium text-slate-700 dark:text-[#C5CFDC]">
-                Niveau de compression
+                {t('Niveau de compression')}
               </p>
               <div className="space-y-1.5">
                 {COMPRESSION_LEVELS.map((lvl) => {
@@ -504,16 +504,16 @@ export function HomePage() {
                               : 'text-slate-900 dark:text-[#E6ECF2]'
                           }`}
                         >
-                          {lvl.label}
+                          {t(lvl.label)}
                         </span>
                         {lvl.id === 'balanced' && (
                           <span className="text-[11px] text-slate-500 dark:text-[#768396]">
-                            Par défaut
+                            {t('Par défaut')}
                           </span>
                         )}
                       </div>
                       <p className="mt-0.5 text-[11.5px] text-slate-500 dark:text-[#768396] leading-snug">
-                        {lvl.description}
+                        {t(lvl.description)}
                       </p>
                     </button>
                   );
@@ -527,7 +527,7 @@ export function HomePage() {
                 htmlFor="archive-name-input"
                 className="text-[12.5px] font-medium text-slate-700 dark:text-[#C5CFDC]"
               >
-                Nom de l’archive
+                {t('Nom de l’archive')}
               </label>
               <div className="flex items-center rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] overflow-hidden focus-within:border-blue-500 dark:focus-within:border-blue-400">
                 <input
@@ -536,7 +536,7 @@ export function HomePage() {
                   value={archiveName}
                   onChange={(e) => setTypedName(e.target.value)}
                   onBlur={() => !archiveName.trim() && setTypedName(null)}
-                  placeholder="mon-archive"
+                  placeholder={t('mon-archive')}
                   aria-invalid={archiveName !== '' && nameProblem !== null}
                   aria-describedby="archive-name-problem"
                   className="w-full min-w-0 bg-transparent px-3 py-2 text-[13px] font-mono text-slate-900 dark:text-[#E6ECF2] placeholder:text-slate-400 focus:outline-none"
@@ -547,7 +547,7 @@ export function HomePage() {
               </div>
               {nameProblem && (selectedEntries.length > 0 || archiveName !== '') && (
                 <p id="archive-name-problem" className="text-[12px] text-red-700 dark:text-red-400">
-                  {nameProblem}
+                  {translateMessage(nameProblem)}
                 </p>
               )}
             </div>
@@ -560,18 +560,16 @@ export function HomePage() {
               <div className="space-y-1.5">
                 <PasswordField
                   id="compress-password"
-                  label="Mot de passe (facultatif)"
+                  label={t('Mot de passe (facultatif)')}
                   value={compressPassword}
                   onChange={setCompressPassword}
-                  placeholder="Archive non chiffrée"
+                  placeholder={t('Archive non chiffrée')}
                 />
                 {compressPassword && (
                   <p className="text-[12px] text-slate-500 dark:text-[#768396]">
-                    Chiffrement AES-256.{' '}
-                    {format === 'zip'
-                      ? 'Les noms des fichiers restent visibles dans un ZIP.'
-                      : 'Les noms des fichiers sont chiffrés aussi.'}{' '}
-                    Un mot de passe perdu ne peut pas être retrouvé.
+                    {t('Chiffrement AES-256. {0} Un mot de passe perdu ne peut pas être retrouvé.', format === 'zip'
+                      ? t('Les noms des fichiers restent visibles dans un ZIP.')
+                      : t('Les noms des fichiers sont chiffrés aussi.'))}
                   </p>
                 )}
               </div>
@@ -582,7 +580,7 @@ export function HomePage() {
                 htmlFor="volume-select"
                 className="text-[12.5px] font-medium text-slate-700 dark:text-[#C5CFDC]"
               >
-                Découpage
+                {t('Découpage')}
               </label>
               <select
                 id="volume-select"
@@ -592,7 +590,7 @@ export function HomePage() {
               >
                 {VOLUME_CHOICES.map((choice) => (
                   <option key={choice.label} value={choice.bytes ?? ''}>
-                    {choice.label}
+                    {t(choice.label)}
                   </option>
                 ))}
               </select>
@@ -602,7 +600,7 @@ export function HomePage() {
             {selectedEntries.length > 0 && (
               <div className="pt-3 border-t border-slate-100 dark:border-[#1F2733] space-y-1.5 text-[12.5px]">
                 <div className="flex items-center justify-between text-slate-600 dark:text-[#9BA7B8]">
-                  <span>Fichier cible</span>
+                  <span>{t('Fichier cible')}</span>
                   <span
                     title={previewFileName}
                     className="font-mono text-slate-900 dark:text-[#E6ECF2] truncate max-w-[180px]"
@@ -611,14 +609,14 @@ export function HomePage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-slate-600 dark:text-[#9BA7B8] tabular-nums">
-                  <span>Volume source</span>
+                  <span>{t('Volume source')}</span>
                   <span className="font-mono text-slate-900 dark:text-[#E6ECF2]">
                     {formatBytes(selectionTotals.totalBytes)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-slate-600 dark:text-[#9BA7B8]">
-                  <span>Taille finale</span>
-                  <span className="text-slate-500 dark:text-[#768396]">Estimation indisponible</span>
+                  <span>{t('Taille finale')}</span>
+                  <span className="text-slate-500 dark:text-[#768396]">{t('Estimation indisponible')}</span>
                 </div>
               </div>
             )}
@@ -630,7 +628,7 @@ export function HomePage() {
               className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-[#1F2733] dark:disabled:text-[#5F6B7C] text-white text-[13.5px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed"
             >
               <Archive className="w-4 h-4" />
-              <span>Lancer la compression</span>
+              <span>{t('Lancer la compression')}</span>
             </button>
           </aside>
         </div>
@@ -651,11 +649,11 @@ export function HomePage() {
               <div className="flex flex-col items-center justify-center gap-2.5 text-center px-6 rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] py-12 text-[13.5px] text-slate-600 dark:text-[#9BA7B8]">
                 <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-400" />
                 <span>
-                  Lecture de la structure de <span className="font-mono">{baseName(inspecting)}</span>…
+                  {t('Lecture de la structure de')}{' '}<span className="font-mono">{baseName(inspecting)}</span>…
                 </span>
                 {!isIndexed(inspecting) && (
                   <span className="text-[12.5px] text-slate-500 dark:text-[#768396]">
-                    Ce format n’a pas d’index : toute l’archive doit être lue, ce qui peut être long.
+                    {t('Ce format n’a pas d’index : toute l’archive doit être lue, ce qui peut être long.')}
                   </span>
                 )}
                 <button
@@ -663,15 +661,14 @@ export function HomePage() {
                   onClick={() => void service.cancelInspection()}
                   className="mt-1 px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#2C3545] text-[12.5px] font-medium hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer"
                 >
-                  Annuler l’inspection
+                  {t('Annuler l’inspection')}
                 </button>
               </div>
             )}
 
             {!inspecting && !archiveInfo && (
               <p className="rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] px-5 py-4 text-[12.5px] text-slate-500 dark:text-[#768396]">
-                Le contenu s’affiche avant toute extraction : rien n’est écrit sur le disque tant que vous n’avez pas
-                choisi les éléments et la destination. Pour une archive découpée, choisissez le premier volume (.001).
+                {t('Le contenu s’affiche avant toute extraction : rien n’est écrit sur le disque tant que vous n’avez pas choisi les éléments et la destination. Pour une archive découpée, choisissez le premier volume (.001).')}
               </p>
             )}
 
@@ -688,17 +685,13 @@ export function HomePage() {
                         {archiveInfo.fileName}
                       </h2>
                       <p className="mt-0.5 text-[12px] text-slate-500 dark:text-[#768396] tabular-nums">
-                        {archiveInfo.format.toUpperCase()} · Compressé :{' '}
-                        <span className="font-mono">{formatBytes(archiveInfo.sizeBytes)}</span> ·
-                        Décompressé :{' '}
+                        {t('{0} · Compressé :', archiveInfo.format.toUpperCase())}{' '}
+                        <span className="font-mono">{formatBytes(archiveInfo.sizeBytes)}</span>{' '}{t('· Décompressé :')}{' '}
                         <span className="font-mono">
                           {archiveInfo.uncompressedBytes === null
-                            ? 'inconnu'
+                            ? t('inconnu')
                             : formatBytes(archiveInfo.uncompressedBytes)}
-                        </span>{' '}
-                        · {archiveInfo.fileCount} fichier(s)
-                        {archiveInfo.volumeCount > 1 && ` · ${archiveInfo.volumeCount} volumes`}
-                        {archiveInfo.encrypted && ' · Chiffrée'}
+                        </span>{' '}{t('· {0} fichier(s){1}{2}', archiveInfo.fileCount, archiveInfo.volumeCount > 1 && t(' · {0} volumes', archiveInfo.volumeCount), archiveInfo.encrypted && t(' · Chiffrée'))}
                       </p>
                     </div>
                   </div>
@@ -707,7 +700,7 @@ export function HomePage() {
                     onClick={handleCloseArchive}
                     className="self-start sm:self-center text-[12px] font-medium text-slate-500 hover:text-slate-900 dark:text-[#9BA7B8] dark:hover:text-[#E6ECF2] cursor-pointer whitespace-nowrap"
                   >
-                    Changer d’archive
+                    {t('Changer d’archive')}
                   </button>
                 </div>
 
@@ -724,7 +717,7 @@ export function HomePage() {
                   <ul className="rounded-lg border border-amber-300/70 dark:border-amber-500/40 bg-amber-50/70 dark:bg-amber-500/10 px-4 py-3 text-[12.5px] text-amber-900 dark:text-amber-200 space-y-0.5 max-h-40 overflow-y-auto">
                     {archiveInfo.warnings.map((warning, i) => (
                       <li key={i} className="break-words">
-                        {warning}
+                        {translateMessage(warning)}
                       </li>
                     ))}
                   </ul>
@@ -736,13 +729,13 @@ export function HomePage() {
           {/* Colonne droite : Options d'extraction */}
           <aside className={SIDE_PANEL}>
             <h2 className="text-[14.5px] font-semibold text-slate-900 dark:text-[#E6ECF2]">
-              Options d’extraction
+              {t('Options d’extraction')}
             </h2>
 
             {/* Résumé sélection */}
             <div className="space-y-1.5 text-[12.5px] pb-4 border-b border-slate-100 dark:border-[#1F2733] tabular-nums">
               <div className="flex items-center justify-between text-slate-600 dark:text-[#9BA7B8]">
-                <span>Éléments retenus</span>
+                <span>{t('Éléments retenus')}</span>
                 <span className="font-mono text-slate-900 dark:text-[#E6ECF2]">
                   {archiveInfo
                     ? `${extractStats.selectedCount} / ${treeIndex.leaves.length}`
@@ -750,12 +743,12 @@ export function HomePage() {
                 </span>
               </div>
               <div className="flex items-center justify-between text-slate-600 dark:text-[#9BA7B8]">
-                <span>Volume à extraire</span>
+                <span>{t('Volume à extraire')}</span>
                 <span className="font-mono text-slate-900 dark:text-[#E6ECF2]">
                   {!archiveInfo
                     ? '—'
                     : archiveInfo.uncompressedBytes === null
-                    ? 'inconnu'
+                    ? t('inconnu')
                     : formatBytes(extractStats.selectedBytes)}
                 </span>
               </div>
@@ -764,7 +757,7 @@ export function HomePage() {
             {/* Politique de gestion des conflits */}
             <div className="space-y-2">
               <p className="text-[12.5px] font-medium text-slate-700 dark:text-[#C5CFDC]">
-                En cas de conflit de nom
+                {t('En cas de conflit de nom')}
               </p>
               <div className="space-y-1.5">
                 {CONFLICT_POLICIES.map((policy) => {
@@ -785,16 +778,16 @@ export function HomePage() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-[13px] font-semibold text-slate-900 dark:text-[#E6ECF2]">
-                          {policy.label}
+                          {t(policy.label)}
                         </span>
                         {policy.id === 'rename' && (
                           <span className="text-[11px] text-slate-500 dark:text-[#768396]">
-                            Défaut sûr
+                            {t('Défaut sûr')}
                           </span>
                         )}
                       </div>
                       <p className="mt-0.5 text-[11.5px] text-slate-500 dark:text-[#768396] leading-snug">
-                        {policy.description}
+                        {t(policy.description)}
                       </p>
                     </button>
                   );
@@ -802,8 +795,7 @@ export function HomePage() {
               </div>
               {conflictPolicy === 'overwrite' && (
                 <p className="text-[12px] text-amber-800 dark:text-amber-300">
-                  Attention : les fichiers existants du même nom seront remplacés sans demande
-                  supplémentaire.
+                  {t('Attention : les fichiers existants du même nom seront remplacés sans demande supplémentaire.')}
                 </p>
               )}
             </div>
@@ -813,7 +805,7 @@ export function HomePage() {
             {archiveInfo?.encrypted && (
               <PasswordField
                 id="extract-password"
-                label="Mot de passe de l’archive"
+                label={t('Mot de passe de l’archive')}
                 value={extractPassword}
                 onChange={setExtractPassword}
               />
@@ -828,8 +820,8 @@ export function HomePage() {
               <FolderOutput className="w-4 h-4" />
               <span>
                 {archiveInfo && !extractStats.isAllSelected
-                  ? `Extraire la sélection (${extractStats.selectedCount})`
-                  : 'Lancer l’extraction'}
+                  ? t('Extraire la sélection ({0})', extractStats.selectedCount)
+                  : t('Lancer l’extraction')}
               </span>
             </button>
           </aside>
@@ -842,10 +834,10 @@ export function HomePage() {
           name={baseName(passwordFor.path)}
           message={
             passwordFor.wrong
-              ? 'Ce mot de passe est incorrect. Vérifiez-le et réessayez.'
-              : 'Cette archive est chiffrée : son contenu ne peut pas être affiché sans mot de passe.'
+              ? t('Ce mot de passe est incorrect. Vérifiez-le et réessayez.')
+              : t('Cette archive est chiffrée : son contenu ne peut pas être affiché sans mot de passe.')
           }
-          actionLabel="Ouvrir"
+          actionLabel={t('Ouvrir')}
           onSubmit={(password) => handleInspect(passwordFor.path, password)}
           onClose={() => setPasswordFor(null)}
         />

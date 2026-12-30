@@ -1,4 +1,5 @@
 import type { AppSettings, CleanupReport } from '../../../shared/contracts';
+import { setLanguage } from '../../../shared/i18n';
 import { CHANNELS } from '../../preload/api.types';
 import type { Services } from '../services';
 import { requireWritableDirectory } from '../validation';
@@ -14,6 +15,7 @@ export function registerSettingsHandlers(handle: Handle, services: Services): vo
 
   const applied = async (previous: AppSettings, next: AppSettings): Promise<AppSettings> => {
     logger.level = next.logLevel;
+    setLanguage(next.language);
     jobs.pump();
     if (previous.tempDirectoryPath !== next.tempDirectoryPath) {
       await cleanTemporary(services, previous.tempDirectoryPath).catch((error) => logger.error(`nettoyage : ${error}`));

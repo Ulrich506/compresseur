@@ -29,7 +29,8 @@ export async function launch({ at, apps }, { env = {}, executablePath } = {}) {
   const app = await _electron.launch({
     executablePath: executablePath ?? require('electron'),
     args: executablePath ? args : [PROJECT, ...args],
-    env: { ...process.env, TMPDIR: at('tmp'), ...env },
+    // Les parcours cherchent les textes français ; `i18n.test.mjs` choisit d'autres langues.
+    env: { ...process.env, LANGUAGE: 'fr', TMPDIR: at('tmp'), ...env },
   });
   apps.push(app);
   const errors = [];

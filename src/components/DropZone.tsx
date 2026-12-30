@@ -8,6 +8,7 @@ import React, { useRef, useState } from 'react';
 import { READABLE_FORMATS } from '../data/formats';
 import { useArchive } from '../hooks/useArchive';
 import { errorMessage } from '../services/archiveService';
+import { t } from '../../shared/i18n';
 
 interface DropZoneProps {
   mode: 'compress' | 'extract';
@@ -28,7 +29,7 @@ export function DropZone({ mode, onPaths, isReading = false, compact = false }: 
         const paths = Array.isArray(selected) ? selected : selected ? [selected] : [];
         if (paths.length > 0) onPaths(paths);
       },
-      (error) => notify({ title: 'Sélection impossible', description: errorMessage(error), tone: 'error' })
+      (error) => notify({ title: t('Sélection impossible'), description: errorMessage(error), tone: 'error' })
     );
   };
 
@@ -62,8 +63,8 @@ export function DropZone({ mode, onPaths, isReading = false, compact = false }: 
     if (paths.length === 0) return;
     if (mode === 'extract' && paths.length > 1) {
       notify({
-        title: 'Une seule archive à la fois',
-        description: `${paths.length} éléments ont été déposés. Déposez uniquement l’archive à inspecter.`,
+        title: t('Une seule archive à la fois'),
+        description: t('{0} éléments ont été déposés. Déposez uniquement l’archive à inspecter.', paths.length),
         tone: 'warning',
       });
       return;
@@ -118,21 +119,21 @@ export function DropZone({ mode, onPaths, isReading = false, compact = false }: 
               }`}
             >
               {isReading
-                ? 'Lecture des éléments déposés…'
+                ? t('Lecture des éléments déposés…')
                 : isDragging
                 ? mode === 'extract'
-                  ? 'Relâchez pour inspecter l’archive'
-                  : 'Relâchez pour ajouter à la sélection'
+                  ? t('Relâchez pour inspecter l’archive')
+                  : t('Relâchez pour ajouter à la sélection')
                 : mode === 'extract'
-                ? 'Déposez une archive ici'
-                : 'Déposez vos fichiers ou dossiers ici'}
+                ? t('Déposez une archive ici')
+                : t('Déposez vos fichiers ou dossiers ici')}
             </p>
             <p className="mt-1 text-[12.5px] text-slate-500 dark:text-[#768396]">
               {mode === 'extract'
-                ? `Formats pris en charge : ${READABLE_FORMATS}`
+                ? t('Formats pris en charge : {0}', t(READABLE_FORMATS))
                 : settings.includeHiddenFiles
-                ? 'Structure conservée · Fichiers cachés et dossiers techniques (.git, node_modules, dist…) inclus'
-                : 'Fichiers cachés exclus : réglage « Inclure les fichiers cachés » désactivé dans les Paramètres'}
+                ? t('Structure conservée · Fichiers cachés et dossiers techniques (.git, node_modules, dist…) inclus')
+                : t('Fichiers cachés exclus : réglage « Inclure les fichiers cachés » désactivé dans les Paramètres')}
             </p>
           </div>
         </div>
@@ -148,7 +149,7 @@ export function DropZone({ mode, onPaths, isReading = false, compact = false }: 
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-slate-200 dark:border-[#2C3545] bg-white dark:bg-[#141921] text-[13px] font-medium text-slate-800 dark:text-[#E6ECF2] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <FilePlus2 className="w-4 h-4 text-slate-500 dark:text-[#9BA7B8]" />
-                <span>Ajouter des fichiers</span>
+                <span>{t('Ajouter des fichiers')}</span>
               </button>
               <button
                 type="button"
@@ -156,7 +157,7 @@ export function DropZone({ mode, onPaths, isReading = false, compact = false }: 
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-slate-200 dark:border-[#2C3545] bg-white dark:bg-[#141921] text-[13px] font-medium text-slate-800 dark:text-[#E6ECF2] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <FolderPlus className="w-4 h-4 text-slate-500 dark:text-[#9BA7B8]" />
-                <span>Ajouter un dossier</span>
+                <span>{t('Ajouter un dossier')}</span>
               </button>
             </>
           ) : (
@@ -166,7 +167,7 @@ export function DropZone({ mode, onPaths, isReading = false, compact = false }: 
               className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-slate-200 dark:border-[#2C3545] bg-white dark:bg-[#141921] text-[13px] font-medium text-slate-800 dark:text-[#E6ECF2] hover:bg-slate-50 dark:hover:bg-[#1A212C] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <FileArchive className="w-4 h-4 text-slate-500 dark:text-[#9BA7B8]" />
-              <span>Parcourir une archive</span>
+              <span>{t('Parcourir une archive')}</span>
             </button>
           )}
         </div>

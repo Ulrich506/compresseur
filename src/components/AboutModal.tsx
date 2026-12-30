@@ -8,6 +8,9 @@ import type { AppInfo } from '../../shared/contracts';
 import { READABLE_FORMATS } from '../data/formats';
 import { useDialog } from '../hooks/useDialog';
 import { BrandLogo } from './BrandLogo';
+import { t } from '../../shared/i18n';
+
+const PUBLISHER = 'RAUV SOCIETY';
 
 interface AboutModalProps {
   open: boolean;
@@ -36,13 +39,13 @@ export function AboutModal({ open, onClose, appInfo }: AboutModalProps) {
           <div className="flex items-center gap-2.5">
             <BrandLogo className="w-6 h-6" />
             <h2 id="about-title" className="text-[15px] font-semibold text-slate-900 dark:text-[#E6ECF2]">
-              À propos de Project Archive
+              {t('À propos de Project Archive')}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t('Fermer')}
             className="p-1.5 rounded-md text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#1A212C] cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -52,19 +55,20 @@ export function AboutModal({ open, onClose, appInfo }: AboutModalProps) {
         <div className="p-5 space-y-4 text-[13px] text-slate-600 dark:text-[#9BA7B8] leading-relaxed">
           <p>
             <strong className="text-slate-900 dark:text-[#E6ECF2]">
-              Version {appInfo?.version ?? 'inconnue'}
-            </strong>{' '}
-            · Compression et décompression locales de fichiers et de dossiers.
+              {t('Version {0}', appInfo?.version ?? t('inconnue'))}
+            </strong>{' '}{t('· Compression et décompression locales de fichiers et de dossiers.')}
+          </p>
+          <p>
+            {t('Édité par {0}', PUBLISHER)} · © 2026 {PUBLISHER}
           </p>
           <ul className="list-disc pl-4 space-y-1 text-[12.5px] border-t border-slate-100 dark:border-[#1F2733] pt-3.5">
-            <li>Lecture et extraction : {READABLE_FORMATS}.</li>
-            <li>Création : ZIP, TAR.ZST, TAR.GZ et 7Z.</li>
-            <li>Vos fichiers d’origine ne sont jamais modifiés ni supprimés.</li>
-            <li>Aucun compte, aucune télémétrie, aucune connexion réseau.</li>
+            <li>{t('Lecture et extraction : {0}.', t(READABLE_FORMATS))}</li>
+            <li>{t('Création : ZIP, TAR.ZST, TAR.GZ et 7Z.')}</li>
+            <li>{t('Vos fichiers d’origine ne sont jamais modifiés ni supprimés.')}</li>
+            <li>{t('Aucun compte, aucune télémétrie, aucune connexion réseau.')}</li>
           </ul>
           <p className="text-[12px] text-slate-500 dark:text-[#768396] border-t border-slate-100 dark:border-[#1F2733] pt-3.5">
-            Lecture RAR : code UnRAR © Alexander Roshal, utilisé pour l’extraction uniquement. Les licences des
-            composants tiers sont fournies avec l’application.
+            {t('Lecture RAR : code UnRAR © Alexander Roshal, utilisé pour l’extraction uniquement. Les licences des composants tiers sont fournies avec l’application.')}
           </p>
         </div>
 
@@ -75,7 +79,7 @@ export function AboutModal({ open, onClose, appInfo }: AboutModalProps) {
             data-autofocus
             className="px-4 py-2 rounded-md bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-[13px] font-medium hover:opacity-90 transition-opacity cursor-pointer"
           >
-            Fermer
+            {t('Fermer')}
           </button>
         </div>
       </div>

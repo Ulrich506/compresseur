@@ -10,6 +10,7 @@ import { OperationRow } from '../components/OperationRow';
 import { useArchive } from '../hooks/useArchive';
 import type { OperationJob } from '../../shared/contracts';
 import { formatBytes, isJobActive, isJobRunning } from '../utils/formatters';
+import { t } from '../../shared/i18n';
 
 type JobFilter = 'all' | 'active' | 'completed' | 'issues';
 
@@ -61,12 +62,12 @@ export function OperationsPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           {
-            label: counts.waiting > 0 ? `En cours · ${counts.waiting} en attente` : 'En cours',
+            label: counts.waiting > 0 ? t('En cours · {0} en attente', counts.waiting) : t('En cours'),
             value: String(counts.running),
           },
-          { label: 'Terminées', value: String(counts.completed) },
-          { label: 'Erreurs / Annulées', value: String(counts.issues) },
-          { label: 'Volume traité', value: formatBytes(counts.processedBytes) },
+          { label: t('Terminées'), value: String(counts.completed) },
+          { label: t('Erreurs / Annulées'), value: String(counts.issues) },
+          { label: t('Volume traité'), value: formatBytes(counts.processedBytes) },
         ].map((metric) => (
           <div
             key={metric.label}
@@ -85,10 +86,10 @@ export function OperationsPage() {
         <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] self-start">
           {(
             [
-              { id: 'all', label: `Toutes (${counts.total})` },
-              { id: 'active', label: `Actives (${counts.active})` },
-              { id: 'completed', label: `Terminées (${counts.completed})` },
-              { id: 'issues', label: `Alertes (${counts.issues})` },
+              { id: 'all', label: t('Toutes ({0})', counts.total) },
+              { id: 'active', label: t('Actives ({0})', counts.active) },
+              { id: 'completed', label: t('Terminées ({0})', counts.completed) },
+              { id: 'issues', label: t('Alertes ({0})', counts.issues) },
             ] as Array<{ id: JobFilter; label: string }>
           ).map((tab) => (
             <button
@@ -114,7 +115,7 @@ export function OperationsPage() {
             className="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] text-[12.5px] font-medium text-slate-600 dark:text-[#9BA7B8] hover:text-slate-900 dark:hover:text-[#E6ECF2] transition-colors cursor-pointer whitespace-nowrap"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span>Effacer les opérations terminées</span>
+            <span>{t('Effacer les opérations terminées')}</span>
           </button>
         )}
       </div>
@@ -127,13 +128,13 @@ export function OperationsPage() {
           </div>
           <h2 className="text-[15px] font-semibold text-slate-900 dark:text-[#E6ECF2]">
             {jobs.length === 0
-              ? 'Aucune opération en cours'
-              : 'Aucune opération dans cette vue'}
+              ? t('Aucune opération en cours')
+              : t('Aucune opération dans cette vue')}
           </h2>
           <p className="mt-1.5 text-[13px] text-slate-500 dark:text-[#768396] max-w-md mx-auto">
             {jobs.length === 0
-              ? 'Lancez une compression ou une extraction depuis l’Accueil pour suivre son avancement en temps réel.'
-              : 'Modifiez le filtre sélectionné pour afficher les autres opérations de la session.'}
+              ? t('Lancez une compression ou une extraction depuis l’Accueil pour suivre son avancement en temps réel.')
+              : t('Modifiez le filtre sélectionné pour afficher les autres opérations de la session.')}
           </p>
           {jobs.length === 0 && (
             <button
@@ -142,7 +143,7 @@ export function OperationsPage() {
               className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Aller à l’Accueil</span>
+              <span>{t('Aller à l’Accueil')}</span>
             </button>
           )}
         </div>

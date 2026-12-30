@@ -67,9 +67,10 @@ try {
   let session = await start();
   const info = unwrap(await session.page.evaluate(() => window.projectArchive.getAppInfo()));
   console.log('ok - démarrage', JSON.stringify(info));
-  for (const name of ['Opérations', 'Historique', 'Paramètres', 'Accueil']) {
-    await session.page.getByRole('navigation').getByRole('button', { name: new RegExp(`^${name}`) }).click();
-  }
+  // Par position : la langue dépend du système.
+  const spaces = session.page.getByRole('navigation').getByRole('button');
+  assert.equal(await spaces.count(), 4);
+  for (const index of [1, 2, 3, 0]) await spaces.nth(index).click();
   console.log('ok - quatre espaces');
   for (const format of ['zip', 'tar.zst', 'tar.gz', '7z']) {
     const made = await runJob(session.page, 'startCompression', {

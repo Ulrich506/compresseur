@@ -17,6 +17,7 @@ import React from 'react';
 import { useArchive } from '../hooks/useArchive';
 import type { AppSection } from '../state/ArchiveContext';
 import { BrandLogo } from './BrandLogo';
+import { t, type TextKey } from '../../shared/i18n';
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -26,7 +27,7 @@ interface SidebarProps {
 
 const NAV_ITEMS: Array<{
   id: AppSection;
-  label: string;
+  label: TextKey;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { id: 'home', label: 'Accueil', icon: Home },
@@ -66,7 +67,7 @@ export function Sidebar({ mobileOpen, onCloseMobile, onOpenAbout }: SidebarProps
         <button
           type="button"
           onClick={onCloseMobile}
-          aria-label="Fermer le menu"
+          aria-label={t('Fermer le menu')}
           className="md:hidden p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-[#1A212C]"
         >
           <X className="w-4 h-4" />
@@ -74,7 +75,7 @@ export function Sidebar({ mobileOpen, onCloseMobile, onOpenAbout }: SidebarProps
       </div>
 
       {/* Navigation principale */}
-      <nav aria-label="Navigation principale" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <nav aria-label={t('Navigation principale')} className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
@@ -98,12 +99,12 @@ export function Sidebar({ mobileOpen, onCloseMobile, onOpenAbout }: SidebarProps
                       : 'text-slate-400 dark:text-[#768396]'
                   }`}
                 />
-                <span>{item.label}</span>
+                <span>{t(item.label)}</span>
               </span>
 
               {item.id === 'operations' && activeJobsCount > 0 && (
                 <span
-                  aria-label={`${activeJobsCount} active(s)`}
+                  aria-label={t('{0} active(s)', activeJobsCount)}
                   className="text-xs font-mono tabular-nums text-blue-600 dark:text-blue-400 font-medium"
                 >
                   {activeJobsCount}
@@ -127,7 +128,7 @@ export function Sidebar({ mobileOpen, onCloseMobile, onOpenAbout }: SidebarProps
             ) : (
               <Moon className="w-4 h-4 text-slate-400 shrink-0" />
             )}
-            <span>{settings.theme === 'dark' ? 'Thème clair' : 'Thème sombre'}</span>
+            <span>{settings.theme === 'dark' ? t('Thème clair') : t('Thème sombre')}</span>
           </span>
         </button>
 
@@ -137,7 +138,7 @@ export function Sidebar({ mobileOpen, onCloseMobile, onOpenAbout }: SidebarProps
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-[12.5px] font-medium text-slate-500 dark:text-[#768396] hover:bg-slate-50 dark:hover:bg-[#1A212C]/60 hover:text-slate-800 dark:hover:text-[#E6ECF2] transition-colors cursor-pointer whitespace-nowrap"
         >
           <Info className="w-3.5 h-3.5 shrink-0" />
-          <span>À propos{appInfo ? ` · v${appInfo.version}` : ''}</span>
+          <span>{t('À propos{0}', appInfo ? ` · v${appInfo.version}` : '')}</span>
         </button>
       </div>
     </div>

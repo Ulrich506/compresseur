@@ -4,12 +4,13 @@
  */
 
 import type { ArchiveFormat, CompressionLevel, ConflictPolicy } from '../../shared/contracts';
+import { t, type TextKey } from '../../shared/i18n';
 
 export interface FormatDefinition {
   id: ArchiveFormat;
   label: string;
-  description: string;
-  strength: string;
+  description: TextKey;
+  strength: TextKey;
   canCreate: boolean;
   canEncrypt: boolean;
 }
@@ -57,7 +58,7 @@ export const FORMAT_DEFINITIONS: FormatDefinition[] = [
   },
 ];
 
-export const COMPRESSION_LEVELS: Array<{ id: CompressionLevel; label: string; description: string }> = [
+export const COMPRESSION_LEVELS: Array<{ id: CompressionLevel; label: TextKey; description: TextKey }> = [
   {
     id: 'fast',
     label: 'Rapide',
@@ -75,7 +76,7 @@ export const COMPRESSION_LEVELS: Array<{ id: CompressionLevel; label: string; de
   },
 ];
 
-export const CONFLICT_POLICIES: Array<{ id: ConflictPolicy; label: string; description: string }> = [
+export const CONFLICT_POLICIES: Array<{ id: ConflictPolicy; label: TextKey; description: TextKey }> = [
   {
     id: 'rename',
     label: 'Renommer',
@@ -95,7 +96,7 @@ export const CONFLICT_POLICIES: Array<{ id: ConflictPolicy; label: string; descr
 
 const MO = 1024 * 1024;
 
-export const VOLUME_CHOICES: Array<{ label: string; bytes: number | null }> = [
+export const VOLUME_CHOICES: Array<{ label: TextKey; bytes: number | null }> = [
   { label: 'Un seul fichier', bytes: null },
   { label: 'Volumes de 25 Mo', bytes: 25 * MO },
   { label: 'Volumes de 100 Mo', bytes: 100 * MO },
@@ -103,12 +104,12 @@ export const VOLUME_CHOICES: Array<{ label: string; bytes: number | null }> = [
   { label: 'Volumes de 4 Go (FAT32)', bytes: 4096 * MO - 1 },
 ];
 
-export const READABLE_FORMATS = 'ZIP, TAR.ZST, TAR.GZ, 7Z et RAR';
+export const READABLE_FORMATS: TextKey = 'ZIP, TAR.ZST, TAR.GZ, 7Z et RAR';
 
 export function levelLabel(level: CompressionLevel): string {
-  return COMPRESSION_LEVELS.find((item) => item.id === level)!.label;
+  return t(COMPRESSION_LEVELS.find((item) => item.id === level)!.label);
 }
 
 export function conflictLabel(policy: ConflictPolicy): string {
-  return CONFLICT_POLICIES.find((item) => item.id === policy)!.label;
+  return t(CONFLICT_POLICIES.find((item) => item.id === policy)!.label);
 }

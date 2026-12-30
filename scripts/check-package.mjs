@@ -1,5 +1,8 @@
-/** Étape electron-builder : refuse un paquet dont le moteur n'est pas celui du système visé. */
-import { closeSync, openSync, readdirSync, readSync } from 'node:fs';
+/**
+ * Étape electron-builder : refuse un paquet dont le moteur n'est pas celui du
+ * système visé, et retire l'application de démonstration d'Electron.
+ */
+import { closeSync, openSync, readdirSync, readSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 const TARGETS = {
@@ -11,7 +14,9 @@ const TARGETS = {
 export default async function checkPackage({ appOutDir, electronPlatformName, packager }) {
   const target = TARGETS[electronPlatformName];
   if (!target) throw new Error(`Système non prévu : ${electronPlatformName}`);
-  const folder = path.join(packager.getResourcesDir(appOutDir), 'binaries');
+  const resources = packager.getResourcesDir(appOutDir);
+  rmSync(path.join(resources, 'default_app.asar'), { force: true });
+  const folder = path.join(resources, 'binaries');
   const found = readdirSync(folder);
   if (found.length !== 1 || found[0] !== target.file) {
     throw new Error(`Moteur attendu : ${target.file} ; trouvé : ${found.join(', ') || 'aucun'}`);

@@ -1,6 +1,6 @@
 # Project Archive
 
-Logiciel de bureau pour compresser et décompresser des fichiers et des dossiers, **entièrement en local** : ni compte, ni télémétrie, ni connexion réseau.
+Logiciel de bureau pour compresser et décompresser des fichiers et des dossiers, **entièrement en local** : ni compte, ni télémétrie, ni connexion réseau. Édité par **RAUV SOCIETY**, en français, anglais et malagasy.
 
 | Format | Créer | Ouvrir et extraire | Mot de passe |
 |---|---|---|---|
@@ -14,10 +14,16 @@ Détails et limites : [docs/FORMATS.md](docs/FORMATS.md).
 
 ## Utiliser
 
-### Installer sous Linux
+### Installer
 
-- **Ubuntu, Debian** : `sudo apt install ./project-archive-1.0.0-amd64.deb`
-- **Autres** : `chmod +x project-archive-1.0.0-x86_64.AppImage`, puis lancer le fichier.
+Télécharger le fichier voulu dans les [Releases](https://github.com/Ulrich506/compresseur/releases), section **Assets** :
+
+- **Windows** : `…-windows-x64-setup.exe` (conseillé), `.msi` ou `-portable.exe` ;
+- **Ubuntu, Debian** : `…-linux-amd64.deb`, puis `sudo apt install ./<fichier>` ;
+- **Autres Linux** : `…-linux-x86_64.AppImage`, à rendre exécutable avec `chmod +x` ;
+- **Mac** : `…-macos-arm64.dmg` (Apple Silicon) ou `…-macos-x64.dmg` (Intel).
+
+La langue se change dans **Paramètres → Général**.
 
 ### Compresser
 
@@ -55,7 +61,7 @@ Il faut Node.js 22.12, Rust 1.93 et un compilateur C et C++.
 |---|---|
 | `src/` | interface React |
 | `electron/` | processus principal, preload, ressources |
-| `shared/` | types communs |
+| `shared/` | types communs et traductions |
 | `crates/` | moteur Rust, indépendant d'Electron |
 | `tests/` | tests unitaires, d'intégration et de bout en bout |
 | `scripts/` | compilation, mesures, licences |
@@ -65,12 +71,12 @@ Il faut Node.js 22.12, Rust 1.93 et un compilateur C et C++.
 
 - [Architecture](docs/ARCHITECTURE.md) · [Protocole](docs/PROTOCOL.md) · [Décisions](docs/DECISIONS.md)
 - [Formats et limites](docs/FORMATS.md) · [Sécurité](docs/SECURITY.md)
-- [Compilation et distribution](docs/BUILDING.md) · [Tests](docs/TESTING.md) · [Mesures](docs/BENCHMARKS.md)
+- [Compilation et distribution](docs/BUILDING.md) · [Publication](docs/RELEASING.md) · [Traductions](docs/TRANSLATIONS.md) · [Tests](docs/TESTING.md) · [Mesures](docs/BENCHMARKS.md)
 - [Dépendances et licences](docs/DEPENDENCIES.md)
 - [Validation finale](docs/VALIDATION.md) · [Audit du prototype](docs/AUDIT_PROTOTYPE.md) · [Étude mobile](docs/MOBILE.md)
 - [Cahier des charges](CAHIER_DES_CHARGES_PROJECT_ARCHIVE_v1.1.md)
 
 ## Licence
 
-[Apache-2.0](LICENSE). La lecture des archives RAR utilise le code UnRAR, soumis à sa propre licence.
+© 2026 RAUV SOCIETY. [Apache-2.0](LICENSE). La lecture des archives RAR utilise le code UnRAR, soumis à sa propre licence.
 # compresseur

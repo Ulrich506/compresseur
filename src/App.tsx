@@ -16,8 +16,9 @@ import { OperationsPage } from './pages/OperationsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import type { ArchiveService } from './services/archiveService';
 import { ArchiveProvider, type AppSection } from './state/ArchiveContext';
+import { t, type TextKey } from '../shared/i18n';
 
-const SECTION_META: Record<AppSection, { title: string; subtitle: string }> = {
+const SECTION_META: Record<AppSection, { title: TextKey; subtitle: TextKey }> = {
   home: {
     title: 'Accueil',
     subtitle: 'Compressez vos fichiers et dossiers ou inspectez une archive avant extraction.',
@@ -59,19 +60,19 @@ function AppShell() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Ouvrir le menu de navigation"
+              aria-label={t('Ouvrir le menu de navigation')}
               className="md:hidden p-1.5 rounded-md text-slate-600 dark:text-[#9BA7B8] hover:bg-slate-100 dark:hover:bg-[#1A212C] shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
             <h1 className="text-[16px] font-semibold tracking-tight text-slate-900 dark:text-[#E6ECF2] truncate">
-              {meta.title}
+              {t(meta.title)}
             </h1>
             <span className="hidden lg:inline text-slate-300 dark:text-[#2C3545]" aria-hidden="true">
               ·
             </span>
             <p className="hidden lg:inline text-[13px] text-slate-500 dark:text-[#768396] truncate">
-              {meta.subtitle}
+              {t(meta.subtitle)}
             </p>
           </div>
 
@@ -82,8 +83,7 @@ function AppShell() {
                 onClick={() => setActiveSection('operations')}
                 className="text-[12.5px] font-medium text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
               >
-                {activeJobsCount} opération{activeJobsCount > 1 ? 's' : ''} active
-                {activeJobsCount > 1 ? 's' : ''}
+                {t(activeJobsCount > 1 ? '{0} opérations actives' : '{0} opération active', activeJobsCount)}
               </button>
             )}
           </div>
@@ -108,8 +108,8 @@ function AppShell() {
       {passwordRetry && (
         <PasswordModal
           name={passwordRetry.name}
-          message="Le mot de passe n’est jamais conservé. Saisissez-le à nouveau pour recommencer l’opération."
-          actionLabel="Recommencer"
+          message={t('Le mot de passe n’est jamais conservé. Saisissez-le à nouveau pour recommencer l’opération.')}
+          actionLabel={t('Recommencer')}
           onSubmit={submitPasswordRetry}
           onClose={() => submitPasswordRetry(null)}
         />

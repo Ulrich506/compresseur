@@ -3,6 +3,8 @@
  * processus principal. Uniquement des données : aucun objet navigateur ni Node.
  */
 
+import type { Language, TextKey } from './i18n';
+
 export type ArchiveFormat = 'zip' | 'tar.zst' | 'tar.gz' | '7z' | 'rar';
 export type CompressionLevel = 'fast' | 'balanced' | 'maximum';
 export type ConflictPolicy = 'rename' | 'skip' | 'overwrite';
@@ -208,7 +210,7 @@ export interface SecurityLimits {
 
 export interface AppSettings {
   schemaVersion: 1;
-  language: 'fr';
+  language: Language;
   theme: 'light' | 'dark';
   defaultDestination: string;
   afterOperation: 'stay' | 'open_operations' | 'open_destination';
@@ -244,7 +246,7 @@ export interface AppInfo {
   logDirectory: string;
   formats: Partial<Record<ArchiveFormat, FormatCapabilities>>;
   /** Dossiers usuels qui existent réellement sur cette machine. */
-  suggestedDestinations: Array<{ label: string; path: string }>;
+  suggestedDestinations: Array<{ label: TextKey; path: string }>;
 }
 
 export const FORMAT_EXTENSIONS: Record<ArchiveFormat, string> = {

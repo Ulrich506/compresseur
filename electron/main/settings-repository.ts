@@ -2,6 +2,7 @@ import path from 'node:path';
 import { CONCURRENCY_CHOICES, type AppSettings, type SecurityLimits } from '../../shared/contracts';
 import { AppError } from './errors';
 import type { StorageClient } from './storage-client';
+import { DEFAULT_LANGUAGE, isLanguage, type Language } from '../../shared/i18n';
 
 const GIB = 1024 ** 3;
 
@@ -19,10 +20,14 @@ const LIMIT_BOUNDS: Record<keyof SecurityLimits, [number, number]> = {
   maxDurationSeconds: [60, 30 * 24 * 3600],
 };
 
-export function defaultSettings(defaultDestination: string, tempDirectoryPath: string): AppSettings {
+export function defaultSettings(
+  defaultDestination: string,
+  tempDirectoryPath: string,
+  language: Language = DEFAULT_LANGUAGE
+): AppSettings {
   return {
     schemaVersion: 1,
-    language: 'fr',
+    language,
     theme: 'light',
     defaultDestination,
     afterOperation: 'stay',
@@ -57,7 +62,7 @@ export function isValidLimits(value: unknown): value is SecurityLimits {
 }
 
 const VALIDATORS: { [K in Exclude<keyof AppSettings, 'schemaVersion'>]: (value: unknown) => boolean } = {
-  language: oneOf('fr'),
+  language: isLanguage,
   theme: oneOf('light', 'dark'),
   defaultDestination: isAbsolutePath,
   afterOperation: oneOf('stay', 'open_operations', 'open_destination'),

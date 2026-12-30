@@ -17,6 +17,7 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import type { ArchiveNode } from '../../shared/contracts';
 import { formatBytes, formatDateTime, isLeaf, type TreeIndex } from '../utils/formatters';
+import { t } from '../../shared/i18n';
 
 interface ArchiveTreeViewerProps {
   nodes: ArchiveNode[];
@@ -132,7 +133,7 @@ export function ArchiveTreeViewer({ nodes, index, selectedPaths, onChangeSelecte
             <button
               type="button"
               onClick={() => toggleExpand(node.path)}
-              aria-label={isExpanded ? `Réduire ${node.name}` : `Développer ${node.name}`}
+              aria-label={isExpanded ? t('Réduire {0}', node.name) : t('Développer {0}', node.name)}
               className="p-0.5 rounded text-slate-400 hover:text-slate-800 dark:text-[#768396] dark:hover:text-[#E6ECF2] cursor-pointer shrink-0"
             >
               {isExpanded ? (
@@ -149,7 +150,7 @@ export function ArchiveTreeViewer({ nodes, index, selectedPaths, onChangeSelecte
             type="button"
             role="checkbox"
             aria-checked={isIndeterminate ? 'mixed' : isChecked}
-            aria-label={`Sélectionner ${node.name}`}
+            aria-label={t('Sélectionner {0}', node.name)}
             onClick={() => toggleNodeSelection(node)}
             className={`flex items-center justify-center w-4 h-4 rounded-[4px] border transition-colors shrink-0 cursor-pointer ${
               isChecked || isIndeterminate
@@ -194,7 +195,7 @@ export function ArchiveTreeViewer({ nodes, index, selectedPaths, onChangeSelecte
             </span>
             {node.hidden && (
               <span className="text-[11px] text-slate-400 dark:text-[#768396] whitespace-nowrap shrink-0">
-                caché
+                {t('caché')}
               </span>
             )}
           </button>
@@ -229,8 +230,8 @@ export function ArchiveTreeViewer({ nodes, index, selectedPaths, onChangeSelecte
               setScrollTop(0);
               scrollerRef.current?.scrollTo({ top: 0 });
             }}
-            placeholder="Filtrer dans l’archive…"
-            aria-label="Filtrer dans l’archive"
+            placeholder={t('Filtrer dans l’archive…')}
+            aria-label={t('Filtrer dans l’archive')}
             className="w-full min-w-0 bg-transparent text-[12.5px] text-slate-800 dark:text-[#E6ECF2] placeholder:text-slate-400 focus:outline-none"
           />
         </div>
@@ -241,7 +242,7 @@ export function ArchiveTreeViewer({ nodes, index, selectedPaths, onChangeSelecte
             onClick={handleSelectAll}
             className="font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer whitespace-nowrap"
           >
-            Tout sélectionner
+            {t('Tout sélectionner')}
           </button>
           <span className="text-slate-300 dark:text-[#2C3545]" aria-hidden="true">
             ·
@@ -251,7 +252,7 @@ export function ArchiveTreeViewer({ nodes, index, selectedPaths, onChangeSelecte
             onClick={handleSelectNone}
             className="font-medium text-slate-600 dark:text-[#9BA7B8] hover:text-slate-900 dark:hover:text-[#E6ECF2] cursor-pointer whitespace-nowrap"
           >
-            Désélectionner
+            {t('Désélectionner')}
           </button>
           <span className="hidden sm:inline text-slate-300 dark:text-[#2C3545]" aria-hidden="true">
             ·
@@ -261,14 +262,14 @@ export function ArchiveTreeViewer({ nodes, index, selectedPaths, onChangeSelecte
             onClick={handleExpandAll}
             className="hidden sm:inline font-medium text-slate-600 dark:text-[#9BA7B8] hover:text-slate-900 dark:hover:text-[#E6ECF2] cursor-pointer whitespace-nowrap"
           >
-            Tout déplier
+            {t('Tout déplier')}
           </button>
           <button
             type="button"
             onClick={handleCollapseAll}
             className="hidden sm:inline font-medium text-slate-600 dark:text-[#9BA7B8] hover:text-slate-900 dark:hover:text-[#E6ECF2] cursor-pointer whitespace-nowrap"
           >
-            Réduire
+            {t('Réduire')}
           </button>
         </div>
       </div>
@@ -281,7 +282,7 @@ export function ArchiveTreeViewer({ nodes, index, selectedPaths, onChangeSelecte
       >
         {filteredNodes.length === 0 ? (
           <div className="py-10 text-center text-[13px] text-slate-500 dark:text-[#768396]">
-            Aucun élément ne correspond à « {search} ».
+            {t('Aucun élément ne correspond à « {0} ».', search)}
           </div>
         ) : (
           <div style={{ paddingTop: first * ROW_HEIGHT, paddingBottom: (rows.length - last) * ROW_HEIGHT }}>
@@ -293,7 +294,7 @@ export function ArchiveTreeViewer({ nodes, index, selectedPaths, onChangeSelecte
       {/* Pied récapitulatif */}
       <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-t border-slate-200 dark:border-[#232B38] bg-slate-50/50 dark:bg-[#10151C] text-[12px] text-slate-500 dark:text-[#768396] tabular-nums">
         <span>
-          {selectedPaths.size} / {leaves.length} élément(s) sélectionné(s)
+          {t('{0} / {1} élément(s) sélectionné(s)', selectedPaths.size, leaves.length)}
         </span>
         <span className="font-mono">
           {formatBytes(selectedBytes)}

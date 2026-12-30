@@ -57,3 +57,7 @@ Ni Rayon ni Tokio : un worker traite un job, et la seule parallélisation est ce
 | `vitest` | 5.1.2 | tests | MIT |
 
 Tout est déclaré en `devDependencies` : l’interface est assemblée à la fabrication et le paquet ne contient aucun `node_modules`.
+
+## Vulnérabilités connues
+
+`npm audit` signale `tar`, `minimatch` et `semver`, employés par `electron-builder` 26.18.0. Ils servent uniquement à fabriquer les paquets, ne traitent que des fichiers du projet ou des téléchargements d'outils, et **ne sont pas distribués**. Aucune version stable d'`electron-builder` ne les corrige encore (la 27 est en préversion) ; `npm audit fix --force` installerait une version plus ancienne. À revoir à chaque mise à jour.

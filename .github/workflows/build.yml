@@ -1,0 +1,92 @@
+# Contrôles, fabrication et essai d'installation sur chaque système.
+# Appelé par ci.yml (à chaque modification) et release.yml (à chaque version).
+name: Fabrication
+on:
+  workflow_call:
+    secrets:
+      WIN_CSC_LINK: { required: false }
+      WIN_CSC_KEY_PASSWORD: { required: false }
+      MAC_CSC_LINK: { required: false }
+      MAC_CSC_KEY_PASSWORD: { required: false }
+      APPLE_ID: { required: false }
+      APPLE_APP_SPECIFIC_PASSWORD: { required: false }
+      APPLE_TEAM_ID: { required: false }
+permissions:
+  contents: read
+jobs:
+  paquets:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # La plus ancienne version proposée : le moteur reste compatible avec les distributions moins récentes.
+          - { name: linux-x64, os: ubuntu-22.04, package: --linux --x64, app: dist-electron/linux-unpacked/project-archive }
+          - { name: windows-x64, os: windows-2022, package: --win --x64, app: dist-electron/win-unpacked/Project Archive.exe }
+          - { name: macos-arm64, os: macos-15, package: --mac --arm64, app: dist-electron/mac-arm64/Project Archive.app/Contents/MacOS/Project Archive }
+          - { name: macos-x64, os: macos-15-intel, package: --mac --x64, app: dist-electron/mac/Project Archive.app/Contents/MacOS/Project Archive }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - name: Rust 1.93.1
+        run: rustup toolchain install 1.93.1 --profile minimal --component clippy,rustfmt && rustup default 1.93.1
+      - run: npm ci && npm run setup
+
+      - name: Analyse statique
+        run: |
+          npm run lint
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: npm run test:rust
+      - run: npm run build:all
+      - run: npm test
+      - name: Parcours complets de l'application
+        if: runner.os == 'Linux'
+        run: npm run test:e2e
+
+      # Sans certificat dans les secrets du dépôt, les paquets sont fabriqués non signés.
+      - name: Préparer la signature
+        env:
+          LINK: ${{ runner.os == 'Windows' && secrets.WIN_CSC_LINK || runner.os == 'macOS' && secrets.MAC_CSC_LINK || '' }}
+          KEY: ${{ runner.os == 'Windows' && secrets.WIN_CSC_KEY_PASSWORD || runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
+          APPLE_ID_VALUE: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD_VALUE: ${{ runner.os == 'macOS' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_VALUE: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
+        run: |
+          put() { [ -z "$2" ] || { echo "$1<<FIN_$1"; echo "$2"; echo "FIN_$1"; } >> "$GITHUB_ENV"; }
+          if [ -z "$LINK" ]; then echo "Paquets non signés : aucun certificat configuré."; fi
+          put CSC_LINK "$LINK"
+          put CSC_KEY_PASSWORD "$KEY"
+          put APPLE_ID "$APPLE_ID_VALUE"
+          put APPLE_APP_SPECIFIC_PASSWORD "$APPLE_PASSWORD_VALUE"
+          put APPLE_TEAM_ID "$APPLE_TEAM_VALUE"
+      - name: Fabriquer les paquets
+        run: npx electron-builder ${{ matrix.package }} --publish never
+      - name: Essayer l'application empaquetée
+        run: npm run test:package -- "${{ matrix.app }}"
+      - name: Installer, essayer et désinstaller
+        run: node tests/e2e/installed.mjs dist-electron
+      - name: Vérifier les fichiers
+        run: npm run release -- verify dist-electron ${{ matrix.name }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquets-${{ matrix.name }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            dist-electron/project-archive-*.AppImage
+            dist-electron/project-archive-*.deb
+            dist-electron/project-archive-*.exe
+            dist-electron/project-archive-*.msi
+            dist-electron/project-archive-*.dmg
+            dist-electron/project-archive-*.pkg

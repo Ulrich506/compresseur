@@ -5,6 +5,7 @@ import { AppError } from '../errors';
 import type { Services } from '../services';
 import { asPath } from '../validation';
 import type { Handle } from './register';
+import { t } from '../../../shared/i18n';
 
 const ARCHIVE_EXTENSIONS = ['zip', 'zst', 'tzst', 'gz', 'tgz', '7z', 'rar', '001'];
 
@@ -39,19 +40,19 @@ export function registerFilesystemHandlers(
   };
 
   handle(CHANNELS.selectFiles, () =>
-    choose({ title: 'Ajouter des fichiers', buttonLabel: 'Ajouter', properties: ['openFile', 'multiSelections', 'showHiddenFiles'] })
+    choose({ title: t('Ajouter des fichiers'), buttonLabel: t('Ajouter'), properties: ['openFile', 'multiSelections', 'showHiddenFiles'] })
   );
   handle(CHANNELS.selectFolder, () =>
-    choose({ title: 'Ajouter un dossier', buttonLabel: 'Ajouter', properties: ['openDirectory', 'multiSelections', 'showHiddenFiles'] })
+    choose({ title: t('Ajouter un dossier'), buttonLabel: t('Ajouter'), properties: ['openDirectory', 'multiSelections', 'showHiddenFiles'] })
   );
   handle(CHANNELS.selectArchive, async () => {
     const [file] = await choose({
-      title: 'Choisir une archive',
-      buttonLabel: 'Inspecter',
+      title: t('Choisir une archive'),
+      buttonLabel: t('Inspecter'),
       properties: ['openFile'],
       filters: [
-        { name: 'Archives', extensions: ARCHIVE_EXTENSIONS },
-        { name: 'Tous les fichiers', extensions: ['*'] },
+        { name: t('Archives'), extensions: ARCHIVE_EXTENSIONS },
+        { name: t('Tous les fichiers'), extensions: ['*'] },
       ],
     });
     return file ?? null;
@@ -59,8 +60,8 @@ export function registerFilesystemHandlers(
   handle(CHANNELS.selectDestination, async (current) => {
     const defaultPath = typeof current === 'string' && current ? asPath(current, 'current') : undefined;
     const [folder] = await choose({
-      title: 'Choisir un dossier',
-      buttonLabel: 'Choisir',
+      title: t('Choisir un dossier'),
+      buttonLabel: t('Choisir'),
       defaultPath,
       properties: ['openDirectory', 'createDirectory'],
     });
