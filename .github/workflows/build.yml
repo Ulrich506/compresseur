@@ -46,13 +46,17 @@ jobs:
           npm run lint
           cargo fmt --all --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: npm run test:rust
+      # Chaque suite est lancée même si la précédente échoue : tout se voit en une fois.
+      - run: npm run test:rust 2>&1 | tee "$RUNNER_TEMP/1-rust.log"
       - run: npm run build:all
+        if: ${{ !cancelled() }}
       - run: npm test
+        if: ${{ !cancelled() }}
       - run: npm run test:server
+        if: ${{ !cancelled() }}
       - name: Parcours complets de l'application
-        if: runner.os == 'Linux'
-        run: npm run test:e2e
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: npm run test:e2e 2>&1 | tee "$RUNNER_TEMP/2-parcours.log"
 
       # Sans certificat dans les secrets du dépôt, les paquets sont fabriqués non signés.
       - name: Préparer la signature
@@ -71,7 +75,7 @@ jobs:
           put APPLE_APP_SPECIFIC_PASSWORD "$APPLE_PASSWORD_VALUE"
           put APPLE_TEAM_ID "$APPLE_TEAM_VALUE"
       - name: Fabriquer les paquets
-        run: npx electron-builder ${{ matrix.package }} --publish never
+        run: npx electron-builder ${{ matrix.package }} --publish never 2>&1 | tee "$RUNNER_TEMP/3-fabrication.log"
       # Un certificat configuré doit produire des paquets réellement signés.
       - name: Vérifier la signature Windows
         if: runner.os == 'Windows' && env.CSC_LINK != ''
@@ -91,11 +95,15 @@ jobs:
           codesign --verify --strict "$app/Contents/Resources/binaries/archive-worker"
           if [ -n "$APPLE_TEAM_ID" ]; then xcrun stapler validate "$app" && spctl --assess --type execute --verbose "$app"; fi
       - name: Essayer l'application empaquetée
-        run: npm run test:package -- "${{ matrix.app }}"
+        run: npm run test:package -- "${{ matrix.app }}" 2>&1 | tee "$RUNNER_TEMP/4-paquet.log"
       - name: Installer, essayer et désinstaller
-        run: node tests/e2e/installed.mjs dist-electron
+        run: node tests/e2e/installed.mjs dist-electron 2>&1 | tee "$RUNNER_TEMP/5-installation.log"
       - name: Vérifier les fichiers
         run: npm run release -- verify dist-electron ${{ matrix.name }}
+
+      - name: Résumer les échecs
+        if: failure()
+        run: node scripts/ci-failures.mjs "$RUNNER_TEMP"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

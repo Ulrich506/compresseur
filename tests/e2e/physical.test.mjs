@@ -69,10 +69,15 @@ for (const { label, extension, mio, list } of [
     const seen = await page.evaluate(() => window.seen);
     const statuses = [...new Set(seen.map((job) => job.status))];
     assert.deepEqual(statuses, ['pending', 'starting', 'analyzing', 'processing', 'verifying', 'completed']);
-    const volumes = seen.filter((job) => job.status === 'processing').map((job) => job.processedBytes);
-    assert.ok(new Set(volumes).size > 2, `mesures : ${volumes}`);
+    const processing = seen.filter((job) => job.status === 'processing');
+    const volumes = processing.map((job) => job.processedBytes);
+    // Le moteur mesure toutes les 120 ms : une machine rapide en donne moins.
+    const duration = processing.at(-1).elapsedMs - processing[0].elapsedMs;
+    const expected = Math.min(3, Math.floor(duration / 300));
+    assert.ok(new Set(volumes).size >= expected, `mesures en ${duration} ms : ${volumes}`);
     assert.deepEqual(volumes, [...volumes].sort((a, b) => a - b));
-    assert.ok(seen.some((job) => job.speedBytesPerSec > 0));
+    // Le débit n'est donné qu'après 400 ms de mesure.
+    if (duration >= 600) assert.ok(seen.some((job) => job.speedBytesPerSec > 0));
     assert.ok(seen.every((job) => (job.progress === 100) === (job.status === 'completed')));
     await page.getByRole('button', { name: 'Terminées (1)' }).waitFor();
 

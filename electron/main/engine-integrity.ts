@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { AppError } from './errors';
 import type { Logger } from './logger';
 
@@ -13,21 +13,14 @@ export interface EngineManifest {
 
 /**
  * Compare le moteur à l'empreinte calculée à la fabrication et rangée dans
- * `app.asar`. Le contrôle est refait dès que le fichier change.
+ * `app.asar`. Le contrôle est refait à chaque lancement (quelques millisecondes) :
+ * la date d'un fichier ne prouve pas qu'il n'a pas changé, surtout sous Windows.
  */
 export function verifiedEngine(enginePath: string, manifestPath: string, logger: Logger): EngineLocator {
-  let checked = '';
-  let intact = false;
   return () => {
-    const stat = statSync(enginePath, { throwIfNoEntry: false });
     // Un moteur absent est signalé par le lancement lui-même.
-    if (!stat) return enginePath;
-    const state = `${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`;
-    if (state !== checked) {
-      intact = matches(enginePath, manifestPath, logger);
-      checked = state;
-    }
-    if (!intact) {
+    if (!existsSync(enginePath)) return enginePath;
+    if (!matches(enginePath, manifestPath, logger)) {
       throw new AppError(
         'ENGINE_ALTERED',
         'Le moteur d’archivage a été modifié ou endommagé : il n’est pas utilisé. Réinstallez Project Archive depuis la page officielle.',
