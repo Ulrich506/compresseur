@@ -79,7 +79,7 @@ Lancer plusieurs opérations améliore le débit total, mais chacune prend plus 
 | Interface | 67 | 73 |
 | Graphique et utilitaire | 51 | 53 |
 
-Mémoire proportionnelle (PSS), source de 512 Mio. L'interface a affiché une image en 20 ms pendant l'opération. Elle ne reçoit que des événements, au plus quelques-uns par seconde.
+Mémoire proportionnelle (PSS), source de 512 Mio. L'interface a affiché une image en 20 ms pendant l'opération. Elle ne reçoit que des événements, au plus huit par seconde.
 
 ## Refaire les mesures
 

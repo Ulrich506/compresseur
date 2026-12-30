@@ -243,7 +243,12 @@ fn case_collisions_and_reserved_names_are_announced() {
         assert_eq!(refused(&bench, &archive).code, ErrorCode::UnsafePath);
     }
     #[cfg(not(windows))]
-    assert!(bench.inspect(&archive).unwrap().warnings.iter().any(|w| w.contains("Windows")));
+    assert!(bench
+        .inspect(&archive)
+        .unwrap()
+        .warnings
+        .iter()
+        .any(|w| w.contains("Windows")));
     #[cfg(target_os = "linux")]
     {
         let out = bench.dst.join("o");

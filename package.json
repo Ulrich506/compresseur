@@ -20,7 +20,7 @@
     "start": "npm run build:all && electron .",
     "test": "vitest run",
     "test:rust": "cargo test --workspace --locked",
-    "test:e2e": "node --test tests/e2e/",
+    "test:e2e": "node --test \"tests/e2e/*.test.mjs\"",
     "bench": "node scripts/benchmark.mjs",
     "package:dir": "npm run build:all && electron-builder --linux --dir --publish never -c.electronDist=node_modules/electron/dist",
     "package:linux": "npm run build:all && electron-builder --linux --publish never -c.electronDist=node_modules/electron/dist",
