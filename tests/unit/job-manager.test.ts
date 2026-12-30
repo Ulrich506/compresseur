@@ -84,7 +84,9 @@ const failure = (code: string, crashed = false): WorkerOutcome => ({
 
 describe('file d’attente', () => {
   it('applique réellement la limite de concurrence et l’ordre d’arrivée', async () => {
-    const jobs = await Promise.all(['a', 'b', 'c'].map((name) => manager.startCompression(request(name))));
+    // Une demande prend sa place dans la file une fois validée : chacune est attendue.
+    const jobs: OperationJob[] = [];
+    for (const name of ['a', 'b', 'c']) jobs.push(await manager.startCompression(request(name)));
     expect(runs).toHaveLength(1);
     expect(jobs.map((job) => manager.get(job.id)!.status)).toEqual(['starting', 'pending', 'pending']);
     runs[0].emit({ type: 'analysis_started' });

@@ -12,7 +12,7 @@ for (const name of readdirSync(directory).filter((file) => /^\d-.*\.log$/.test(f
   const lines = readFileSync(path.join(directory, name), 'utf8').split(/\r?\n/);
   const kept = new Set();
   lines.forEach((line, index) => {
-    if (FAILURE.test(line)) for (let i = index; i <= index + CONTEXT && i < lines.length; i += 1) kept.add(i);
+    if (FAILURE.test(line) && !/\.\.\. ok$|^ok /.test(line)) for (let i = index; i <= index + CONTEXT && i < lines.length; i += 1) kept.add(i);
   });
   if (kept.size === 0) continue;
   const text = [...kept].sort((a, b) => a - b).map((i) => lines[i].slice(0, 300)).join('\n').slice(0, MAX_CHARACTERS);

@@ -107,6 +107,9 @@ msi:
   artifactName: ${name}-${version}-windows-${arch}.${ext}
 portable:
   artifactName: ${name}-${version}-windows-${arch}-portable.${ext}
+pkg:
+  # Sinon macOS installe par-dessus une autre copie de l'application, où qu'elle soit, au lieu d'Applications.
+  isRelocatable: false
 mac:
   extraResources:
     - from: electron/resources/binaries/darwin

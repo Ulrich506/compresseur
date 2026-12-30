@@ -229,7 +229,9 @@ fn scan_root(
             }
         };
         let source = entry.path();
-        let meta = match entry.metadata() {
+        // `entry.metadata()` rend sous Windows une copie que le système met à jour
+        // avec retard : taille et date peuvent être périmées.
+        let meta = match fs::symlink_metadata(source) {
             Ok(meta) => meta,
             Err(_) => {
                 warn(format!("Élément inaccessible, non archivé : {}", source.display()));
