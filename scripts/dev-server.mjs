@@ -23,7 +23,11 @@ export async function startDevServer() {
       "frame-ancestors 'none'",
     ].join('; ');
   const server = await createServer({
-    server: { host: '127.0.0.1' },
+    server: {
+      host: '127.0.0.1',
+      // Des milliers de fichiers compilés, sans effet sur l'interface : les surveiller épuise la limite du système.
+      watch: { ignored: ['target', 'dist', 'dist-electron', '.toolchain', 'crates', 'mockup'].map((name) => `${process.cwd()}/${name}/**`) },
+    },
     html: { cspNonce: nonce },
     plugins: [
       {

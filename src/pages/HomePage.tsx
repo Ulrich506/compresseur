@@ -68,7 +68,8 @@ export function HomePage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [format, setFormat] = useState<ArchiveFormat>(settings.defaultFormat);
   const [level, setLevel] = useState<CompressionLevel>(settings.defaultLevel);
-  const [archiveName, setArchiveName] = useState('');
+  /** Nom saisi par l'utilisateur ; `null` tant que le nom suit l'élément déposé. */
+  const [typedName, setTypedName] = useState<string | null>(null);
   const [compressDest, setCompressDest] = useState(settings.defaultDestination);
   const [compressPassword, setCompressPassword] = useState('');
   const [volumeBytes, setVolumeBytes] = useState<number | null>(null);
@@ -131,9 +132,6 @@ export function HomePage() {
         const present = new Set(prev.map((entry) => entry.path));
         return [...prev, ...analysis.entries.filter((entry) => !present.has(entry.path))];
       });
-      if (analysis.entries.length > 0) {
-        setArchiveName((prev) => prev.trim() || suggestArchiveName(analysis.entries[0].name));
-      }
     } catch (error) {
       notify({ title: 'Analyse impossible', description: errorMessage(error), tone: 'error' });
     } finally {
@@ -142,15 +140,17 @@ export function HomePage() {
   };
 
   const handleRemoveEntry = (path: string) => {
+    if (selectedEntries.every((item) => item.path === path)) return handleClearSelection();
     setSelectedEntries((prev) => prev.filter((item) => item.path !== path));
   };
 
   const handleClearSelection = () => {
     setSelectedEntries([]);
     setProblems([]);
-    setArchiveName('');
+    setTypedName(null);
   };
 
+  const archiveName = typedName ?? (selectedEntries.length > 0 ? suggestArchiveName(selectedEntries[0].name) : '');
   const nameProblem = archiveNameProblem(archiveName);
   const canCompress =
     selectedEntries.length > 0 && !nameProblem && isFullPath(compressDest) && !analyzing && !launching;
@@ -534,7 +534,8 @@ export function HomePage() {
                   id="archive-name-input"
                   type="text"
                   value={archiveName}
-                  onChange={(e) => setArchiveName(e.target.value)}
+                  onChange={(e) => setTypedName(e.target.value)}
+                  onBlur={() => !archiveName.trim() && setTypedName(null)}
                   placeholder="mon-archive"
                   aria-invalid={archiveName !== '' && nameProblem !== null}
                   aria-describedby="archive-name-problem"

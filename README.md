@@ -73,3 +73,4 @@ Il faut Node.js 22.12, Rust 1.93 et un compilateur C et C++.
 ## Licence
 
 [Apache-2.0](LICENSE). La lecture des archives RAR utilise le code UnRAR, soumis à sa propre licence.
+# compresseur

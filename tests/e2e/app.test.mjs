@@ -45,6 +45,36 @@ test('compresser, inspecter, extraire, retrouver après redémarrage', async (t)
     assert.equal(await page.getByText('élément(s) sélectionné(s)').count(), 0);
   });
 
+  await t.test('nom de l’archive : suit l’élément déposé, respecte le nom saisi', async () => {
+    const { app, page } = session;
+    const name = page.getByLabel('Nom de l’archive');
+    const named = (value) => page.waitForFunction((v) => document.querySelector('#archive-name-input').value === v, value);
+    const add = async (label, file) => {
+      await answerDialog(app, [at(file)]);
+      await button(page, label).click();
+    };
+    await add('Ajouter un dossier', 'sources/projet');
+    await named('projet');
+    await add('Ajouter des fichiers', 'sources/.caché');
+    await button(page, 'Retirer projet').click();
+    await named('.caché');
+    await button(page, 'Retirer .caché').click();
+    await named('');
+    await add('Ajouter un dossier', 'sources/projet/docs');
+    await named('docs');
+
+    await name.fill('Mon choix');
+    await add('Ajouter un dossier', 'sources/projet');
+    await page.getByText('2 élément(s) sélectionné(s)').waitFor();
+    await button(page, 'Retirer docs').click();
+    assert.equal(await name.inputValue(), 'Mon choix');
+    await name.fill('');
+    await name.blur();
+    await named('projet');
+    await button(page, 'Vider la sélection').click();
+    await named('');
+  });
+
   await t.test('configuration appliquée et progression jusqu’au résultat (UI-06, UI-09)', async () => {
     const { app, page } = session;
     await answerDialog(app, [at('sources/projet')]);
