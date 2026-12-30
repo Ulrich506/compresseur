@@ -267,6 +267,13 @@ fn seven_extract(dir: &std::path::Path, program: &str, archive: &str) {
     sh(dir, program, &["x", archive]);
 }
 
+/// Sur macOS, p7zip 16 décompose les accents des noms (« e » suivi de l'accent).
+/// Le système y voit le même nom : seules les lettres du projet d'essai comptent ici.
+#[cfg(unix)]
+fn recompose(name: &str) -> String {
+    name.replace("e\u{301}", "é").replace("и\u{306}", "й")
+}
+
 #[cfg(unix)]
 #[test]
 fn common_tools_read_our_archives() {
@@ -291,6 +298,9 @@ fn common_tools_read_our_archives() {
             // 7-Zip ne restaure pas partout les dates des dossiers.
             expected.retain(|_, v| !v.starts_with("dir"));
             found.retain(|_, v| !v.starts_with("dir"));
+            if cfg!(target_os = "macos") {
+                found = found.into_iter().map(|(name, v)| (recompose(&name), v)).collect();
+            }
         }
         assert_same(&found, &expected, &format!("{format:?}"));
     }
