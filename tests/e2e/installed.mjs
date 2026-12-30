@@ -61,7 +61,8 @@ if (process.platform === 'linux') {
   const check = (kind) => {
     const [found] = entry();
     assert.ok(found, `${kind} : entrée de désinstallation`);
-    assert.equal(found.DisplayVersion, version);
+    // Un MSI porte toujours quatre nombres : 1.0.0 devient 1.0.0.0.
+    assert.equal(found.DisplayVersion, kind === 'msi' ? `${version}.0` : version);
     assert.equal(found.Publisher, PUBLISHER);
     const [executable] = shortcuts();
     assert.ok(executable, `${kind} : raccourci du menu Démarrer`);
