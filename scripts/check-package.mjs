@@ -1,0 +1,26 @@
+/** Étape electron-builder : refuse un paquet dont le moteur n'est pas celui du système visé. */
+import { closeSync, openSync, readdirSync, readSync } from 'node:fs';
+import path from 'node:path';
+
+const TARGETS = {
+  linux: { file: 'archive-worker', magic: ['7f454c46'] },
+  win32: { file: 'archive-worker.exe', magic: ['4d5a'] },
+  darwin: { file: 'archive-worker', magic: ['cffaedfe', 'cafebabe'] },
+};
+
+export default async function checkPackage({ appOutDir, electronPlatformName, packager }) {
+  const target = TARGETS[electronPlatformName];
+  if (!target) throw new Error(`Système non prévu : ${electronPlatformName}`);
+  const folder = path.join(packager.getResourcesDir(appOutDir), 'binaries');
+  const found = readdirSync(folder);
+  if (found.length !== 1 || found[0] !== target.file) {
+    throw new Error(`Moteur attendu : ${target.file} ; trouvé : ${found.join(', ') || 'aucun'}`);
+  }
+  const head = Buffer.alloc(4);
+  const fd = openSync(path.join(folder, target.file), 'r');
+  readSync(fd, head);
+  closeSync(fd);
+  if (!target.magic.some((magic) => head.toString('hex').startsWith(magic))) {
+    throw new Error(`${target.file} n'est pas un exécutable ${electronPlatformName}`);
+  }
+}

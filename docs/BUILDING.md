@@ -37,7 +37,7 @@ Depuis Windows, avec la chaîne MSVC : `npm run build:all`, puis `npx electron-b
 
 Depuis Linux : `npm run package:win`. Il faut la cible Rust `x86_64-pc-windows-gnu`, MinGW-w64 et Wine. S'il existe, le dossier `.toolchain/` (ignoré par git) est utilisé : `rustup/`, `cargo/` et `bin/` pour MinGW.
 
-Le moteur de chaque système a son dossier sous `electron/resources/binaries/` : fabriquer un paquet Windows ne touche pas au moteur Linux.
+Le moteur de chaque système a son dossier sous `electron/resources/binaries/` : fabriquer un paquet Windows ne touche pas au moteur Linux. `scripts/check-package.mjs` arrête la fabrication si le moteur embarqué n’est pas celui du système visé.
 
 ## Paquets macOS
 

@@ -2,7 +2,7 @@
 
 | N° | Décision | Raison | Alternative écartée |
 |---|---|---|---|
-| 1 | Grille 8/4 à partir de 1 280 px (`xl`), comme la maquette | point « à décider » du cahier (5.2) : le comportement d'origine est gardé **en attendant la décision du propriétaire** | 1 024 px (`lg`) : deux colonnes dès la fenêtre minimale, mais étroites. Changer d'avis revient à remplacer `xl:` par `lg:` dans `HomePage.tsx` |
+| 1 | Panneau d’options à droite dès 1 024 px (`lg`), proportions 8/4 à partir de 1 280 px (`xl`) | **décision du propriétaire** sur le point « à décider » du cahier (5.2) : jamais sous la zone de dépôt, même à la taille minimale de la fenêtre | 1 280 px seulement, comme la maquette |
 | 2 | Un processus worker par opération | un plantage ou une fuite reste isolé ; fermer l'entrée suffit à annuler | module natif chargé dans Electron |
 | 3 | Fermeture de `stdin` = annulation | aucun worker orphelin si l'application disparaît | surveillance par PID |
 | 4 | SQLite dans le worker, en mode service | pas de module natif à recompiler pour chaque Electron | `better-sqlite3` |
@@ -19,6 +19,10 @@
 | 15 | Paquets AppImage et deb | l'AppImage ne s'installe pas ; le deb fournit le profil AppArmor nécessaire au bac à sable | Flatpak, Snap |
 | 16 | Lanceur AppImage statique (`toolsets.appimage`) | l'ancien exige `libfuse2`, absente d'Ubuntu récent : l'AppImage ne démarrait pas | demander l'installation de `libfuse2` |
 | 17 | Français seul ; l'anglais est affiché « à venir » | aucune traduction n'est prévue dans une phase du cahier | traduction partielle |
+| 18 | En développement, Vite reçoit un nonce CSP aléatoire à chaque lancement | son client crée des balises `<style>` : le nonce les autorise seules | `unsafe-inline` |
+| 19 | Balise `<progress>` native, sans valeur quand le total est inconnu | aucun style en ligne, aucun pourcentage inventé | `div` dont la largeur est calculée |
+| 20 | États `starting` et `interrupted` distincts | « Initialisation » n’est pas une analyse, un arrêt brutal n’est pas une erreur du moteur | les confondre avec `analyzing` et `error` |
+| 21 | Un dossier de moteur par système, contrôlé à la fabrication (`scripts/check-package.mjs`) | un paquet Windows avait embarqué le moteur Linux : la fabrication s’arrête désormais | un dossier commun |
 
 ## Fonctions volontairement absentes
 

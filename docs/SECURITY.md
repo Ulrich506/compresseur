@@ -21,7 +21,7 @@ Un million d'entrées ; 1 Tio au total et par fichier ; 256 niveaux de dossiers 
 
 ## Electron
 
-`contextIsolation`, bac à sable du renderer, `nodeIntegration` et `webviewTag` désactivés ; CSP sans script en ligne ni connexion ; navigation, nouvelles fenêtres, permissions et toute requête réseau refusées (**E**). Le preload expose 26 fonctions nommées, sans canal générique, et le processus principal valide chaque argument. `openPath` et `revealPath` n'acceptent que des emplacements issus d'un job ou de l'historique.
+`contextIsolation`, bac à sable du renderer, `nodeIntegration` et `webviewTag` désactivés ; CSP sans script en ligne ni connexion (en développement, un nonce autorise le seul client Vite, sans `unsafe-inline` ni `unsafe-eval`) ; navigation, nouvelles fenêtres, permissions et toute requête réseau refusées (**E**). Le preload expose 26 fonctions nommées, sans canal générique, et le processus principal valide chaque argument. `openPath` et `revealPath` n'acceptent que des emplacements issus d'un job ou de l'historique.
 
 Le paquet désactive en plus l'exécution comme Node, les options Node et l'inspecteur, et contrôle l'intégrité de `app.asar`. **À revérifier à chaque version majeure d'Electron** avec `npm run test:e2e`.
 

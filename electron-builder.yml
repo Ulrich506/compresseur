@@ -7,16 +7,16 @@ files:
   - dist/**/*
   - electron/dist/**/*
   - package.json
+# Le moteur dépend du système visé : il est déclaré dans linux, win et mac.
+# Ne pas employer ${platform}, qui désigne la machine de fabrication.
 extraResources:
-  # Un dossier par système : fabriquer un paquet ne touche pas au moteur d'un autre.
-  - from: electron/resources/binaries/${platform}
-    to: binaries
   - from: electron/resources/icon.png
     to: icon.png
   - from: THIRD_PARTY_LICENSES.txt
     to: THIRD_PARTY_LICENSES.txt
   - from: LICENSE
     to: LICENSE.txt
+afterPack: scripts/check-package.mjs
 asar: true
 electronLanguages: [fr, en-US]
 # Aucune compilation de module natif : l'application n'en contient pas.
@@ -33,6 +33,9 @@ electronFuses:
   onlyLoadAppFromAsar: true
   grantFileProtocolExtraPrivileges: false
 linux:
+  extraResources:
+    - from: electron/resources/binaries/linux
+      to: binaries
   target: [AppImage, deb]
   syncDesktopName: true
   category: Utility
@@ -42,6 +45,9 @@ linux:
   synopsis: Compression et décompression locales
   artifactName: ${name}-${version}-${arch}.${ext}
 win:
+  extraResources:
+    - from: electron/resources/binaries/win32
+      to: binaries
   target: [nsis, portable]
   icon: electron/resources/icon.png
 nsis:
@@ -51,6 +57,9 @@ nsis:
 portable:
   artifactName: ${name}-${version}-portable.${ext}
 mac:
+  extraResources:
+    - from: electron/resources/binaries/darwin
+      to: binaries
   target: [dmg, zip]
   icon: electron/resources/icon.png
   category: public.app-category.utilities
