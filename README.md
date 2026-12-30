@@ -1,6 +1,26 @@
+<div align="center">
+
+<img src="electron/resources/icons/256x256.png" width="96" height="96" alt="Logo de Project Archive">
+
 # Project Archive
 
-Logiciel de bureau pour compresser et décompresser des fichiers et des dossiers, **entièrement en local** : ni compte, ni télémétrie, ni connexion réseau. Édité par **RAUV SOCIETY**, en français, anglais et malagasy.
+<sub>Édité par <b>RAUV SOCIETY</b> · en français, anglais et malagasy</sub>
+
+**Vos archives, sur votre ordinateur, et nulle part ailleurs.**<br>
+Compressez et décompressez vos fichiers et vos dossiers en ZIP, 7Z, TAR.ZST et TAR.GZ.<br>
+Ni compte, ni télémétrie, ni connexion réseau.
+
+[![Contrôles](https://img.shields.io/github/actions/workflow/status/Ulrich506/compresseur/ci.yml?branch=main&label=contr%C3%B4les&logo=github)](https://github.com/Ulrich506/compresseur/actions/workflows/ci.yml)
+[![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
+[![Version](https://img.shields.io/github/v/release/Ulrich506/compresseur?label=version&color=brightgreen)](https://github.com/Ulrich506/compresseur/releases/latest)
+[![Systèmes](https://img.shields.io/badge/syst%C3%A8mes-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)](https://github.com/Ulrich506/compresseur/releases/latest)
+[![Étoiles](https://img.shields.io/github/stars/Ulrich506/compresseur?label=%C3%A9toiles&logo=github)](https://github.com/Ulrich506/compresseur/stargazers)
+
+[Télécharger](https://github.com/Ulrich506/compresseur/releases/latest) · [Installer](#installer) · [Documentation](#documentation) · [Sécurité](docs/SECURITY.md) · [Signaler un problème](https://github.com/Ulrich506/compresseur/issues)
+
+</div>
+
+## Formats
 
 | Format | Créer | Ouvrir et extraire | Mot de passe |
 |---|---|---|---|
@@ -81,4 +101,3 @@ Il faut Node.js 22.12, Rust 1.93 et un compilateur C et C++.
 ## Licence
 
 © 2026 RAUV SOCIETY. [Apache-2.0](LICENSE). La lecture des archives RAR utilise le code UnRAR, soumis à sa propre licence.
-# compresseur
