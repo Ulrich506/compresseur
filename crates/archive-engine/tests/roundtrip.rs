@@ -249,6 +249,24 @@ fn sh(dir: &std::path::Path, program: &str, args: &[&str]) {
     );
 }
 
+/// `-snld` autorise les versions récentes à restaurer les liens symboliques ;
+/// p7zip 16 ne connaît pas cette option et les restaure sans elle.
+#[cfg(unix)]
+fn seven_extract(dir: &std::path::Path, program: &str, archive: &str) {
+    let recent = Command::new(program)
+        .current_dir(dir)
+        .args(["x", "-snld", archive])
+        .output()
+        .unwrap();
+    if recent.status.success() {
+        return;
+    }
+    let text = [recent.stdout, recent.stderr].concat();
+    let text = String::from_utf8_lossy(&text);
+    assert!(text.contains("Incorrect switch"), "{program} x -snld : {text}");
+    sh(dir, program, &["x", archive]);
+}
+
 #[cfg(unix)]
 #[test]
 fn common_tools_read_our_archives() {
@@ -264,7 +282,7 @@ fn common_tools_read_our_archives() {
             ArchiveFormat::Zip if tool("unzip") => sh(&out, "unzip", &["-q", path]),
             ArchiveFormat::TarGz if tool("tar") => sh(&out, "tar", &["-xzf", path]),
             ArchiveFormat::TarZst if tool("tar") && tool("zstd") => sh(&out, "tar", &["--zstd", "-xf", path]),
-            ArchiveFormat::SevenZip if seven.is_some() => sh(&out, seven.unwrap(), &["x", "-snld", path]),
+            ArchiveFormat::SevenZip if seven.is_some() => seven_extract(&out, seven.unwrap(), path),
             _ => continue,
         }
         let mut expected = snapshot(&bench.src);

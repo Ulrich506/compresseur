@@ -17,6 +17,12 @@ use zeroize::Zeroizing;
 use crate::seven_zip::filetime_to_system;
 use crate::{password_error, Action, EntryKind, EntryMeta, Guard, Mode, ReadOptions, ReadSummary};
 
+// UnRAR emploie le registre et CryptoAPI de Windows, mais `unrar_sys` ne
+// déclare pas la bibliothèque correspondante : l'édition de liens MSVC échoue sans elle.
+#[cfg(windows)]
+#[link(name = "advapi32")]
+extern "C" {}
+
 /// RAR 7 autorise des dictionnaires de plusieurs dizaines de Gio.
 const MAX_DICTIONARY_KIB: u32 = 1024 * 1024;
 const HOST_UNIX: c_uint = 3;

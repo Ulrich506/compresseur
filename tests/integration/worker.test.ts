@@ -1,7 +1,6 @@
 /** Modules du processus principal contre le vrai worker Rust, sans Electron. */
-import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -94,7 +93,7 @@ describe('worker réel', () => {
       }));
       expect(extracted.error, archiveName).toBeUndefined();
       expect(extracted.verification).toBe('passed');
-      execFileSync('diff', ['-r', at('projet'), path.join(destination, 'projet')]);
+      expect(contents(path.join(destination, 'projet')), archiveName).toEqual(contents(at('projet')));
     }
     expect(readdirSync(at('out')).filter((name) => name.startsWith('.project-archive'))).toEqual([]);
     expect(readdirSync(at('temp/jobs'))).toEqual([]);
@@ -105,7 +104,8 @@ describe('worker réel', () => {
 
   it('annule en cours de route sans laisser de fichier', async () => {
     const { jobs, settle } = open();
-    execFileSync('truncate', ['-s', '3G', at('creux.bin')]);
+    writeFileSync(at('creux.bin'), '');
+    truncateSync(at('creux.bin'), 3 * 1024 ** 3);
     const job = await jobs.startCompression({
       sourcePaths: [at('creux.bin')], format: 'tar.gz', level: 'maximum', archiveName: 'annulée',
       destinationPath: at('out'), preserveStructure: true, includeHiddenFiles: true,
@@ -177,6 +177,15 @@ describe.skipIf(process.platform === 'win32')('worker défaillant', () => {
     expect(count).toBe(20_000);
   }, 20_000);
 });
+
+/** Dossiers et empreintes des fichiers, sans dépendre d'un outil du système. */
+function contents(directory: string): Record<string, string> {
+  return Object.fromEntries(readdirSync(directory, { recursive: true, withFileTypes: true }).map((entry) => {
+    const file = path.join(entry.parentPath, entry.name);
+    const digest = entry.isDirectory() ? 'dossier' : createHash('sha256').update(readFileSync(file)).digest('hex');
+    return [path.relative(directory, file), digest];
+  }));
+}
 
 function skeleton(): OperationJob {
   return {

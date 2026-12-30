@@ -58,7 +58,7 @@ describe('validation des demandes IPC', () => {
 
   it('normalise une demande valide', () => {
     const parsed = parseCompressionRequest({ ...compress, champInconnu: 'x' });
-    expect(parsed.sourcePaths).toEqual(['/a/b', '/a/d']);
+    expect(parsed.sourcePaths).toEqual([path.normalize('/a/b'), path.normalize('/a/d')]);
     expect(parsed.archiveName).toBe('photos');
     expect(parsed.destinationPath).toBe(path.join(os.homedir(), 'sortie'));
     expect(parsed).not.toHaveProperty('champInconnu');
@@ -132,12 +132,12 @@ describe('flux JSONL', () => {
 
 describe('interface servie localement', () => {
   it('ne sort jamais du dossier de l’interface', () => {
-    const root = '/opt/app/dist';
-    expect(resolveAsset(root, 'app://project-archive/')).toBe('/opt/app/dist/index.html');
-    expect(resolveAsset(root, 'app://project-archive/assets/a.js')).toBe('/opt/app/dist/assets/a.js');
+    const root = path.resolve('/opt/app/dist');
+    expect(resolveAsset(root, 'app://project-archive/')).toBe(path.join(root, 'index.html'));
+    expect(resolveAsset(root, 'app://project-archive/assets/a.js')).toBe(path.join(root, 'assets', 'a.js'));
     for (const url of ['/%2e%2e/secret.js', '/..%2f..%2fetc/a.js', '/%2Fetc/passwd', '/a.exe', '/%', '/assets']) {
       const resolved = resolveAsset(root, `app://project-archive${url}`);
-      expect(resolved === null || resolved.startsWith('/opt/app/dist/'), url).toBe(true);
+      expect(resolved === null || resolved.startsWith(root + path.sep), url).toBe(true);
     }
     expect(resolveAsset(root, 'app://project-archive/..%2f..%2fetc/a.js')).toBeNull();
   });
