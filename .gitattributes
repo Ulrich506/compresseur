@@ -1,0 +1,8 @@
+# Mêmes fins de ligne sur les trois systèmes : des tests lisent le code source.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.bmp binary
+*.rar binary
+*.zip binary

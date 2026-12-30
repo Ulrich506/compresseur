@@ -7,7 +7,7 @@ Version 1.0.0. Statuts : **testé**, **non testé**, **partiel**, **attente exte
 | N° | Constat | Gravité | État |
 |---|---|---|---|
 | 1 | Le dépôt GitHub est **public** : tout le code source est lisible | critique | décision du propriétaire |
-| 2 | La licence **Apache 2.0** autorise chacun à copier, modifier et vendre le code, et à en retirer un contrôle de licence | critique | décision du propriétaire |
+| 2 | La licence **Apache 2.0** autorise chacun à copier, modifier et vendre le code, et à en retirer un contrôle de licence | critique | décision du propriétaire ; [projet de remplacement](CLUF_PROJET.md) |
 | 3 | Le moteur distribué contenait 143 chemins de la machine de fabrication, dont un nom de compte | moyenne | corrigé, testé |
 | 4 | Le code du processus principal était livré lisible, noms compris | faible | corrigé, testé |
 | 5 | Le moteur n'était couvert par aucun contrôle d'intégrité | moyenne | corrigé, testé |
