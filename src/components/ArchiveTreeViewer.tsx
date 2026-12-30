@@ -202,7 +202,7 @@ export function ArchiveTreeViewer({ nodes, index, selectedPaths, onChangeSelecte
 
         <div className="flex items-center gap-4 shrink-0 text-[12px] text-slate-500 dark:text-[#768396] font-mono tabular-nums">
           {node.modifiedMs != null && (
-            <span className="hidden lg:inline whitespace-nowrap">
+            <span className="hidden @2xl:inline whitespace-nowrap">
                 {formatDateTime(new Date(node.modifiedMs).toISOString())}
               </span>
           )}
@@ -216,10 +216,10 @@ export function ArchiveTreeViewer({ nodes, index, selectedPaths, onChangeSelecte
   const last = Math.min(rows.length, Math.ceil((scrollTop + VIEWPORT_HEIGHT) / ROW_HEIGHT) + OVERSCAN);
 
   return (
-    <div className="rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] overflow-hidden">
+    <div className="@container rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] overflow-hidden">
       {/* Barre d'outils de l'arborescence */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5 border-b border-slate-200 dark:border-[#232B38] bg-slate-50/70 dark:bg-[#10151C]">
-        <div className="flex items-center gap-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] px-2.5 py-1.5 flex-1 sm:max-w-[260px]">
+      <div className="flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-2.5 px-3.5 py-2.5 border-b border-slate-200 dark:border-[#232B38] bg-slate-50/70 dark:bg-[#10151C]">
+        <div className="flex items-center gap-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] px-2.5 py-1.5 @2xl:flex-1 @2xl:max-w-[260px]">
           <Search className="w-3.5 h-3.5 text-slate-400 dark:text-[#768396] shrink-0" />
           <input
             type="text"

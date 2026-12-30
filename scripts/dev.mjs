@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { createServer } from 'vite';
+import { startDevServer } from './dev-server.mjs';
 
 const run = (script) =>
   new Promise((resolve, reject) => {
@@ -11,14 +11,14 @@ const run = (script) =>
     );
   });
 await run('scripts/build-electron.mjs');
-if (!existsSync('electron/resources/binaries')) await run('scripts/build-worker.mjs');
+const worker = process.platform === 'win32' ? 'archive-worker.exe' : 'archive-worker';
+if (!existsSync(`electron/resources/binaries/${process.platform}/${worker}`)) await run('scripts/build-worker.mjs');
 
-const server = await createServer({ server: { host: '127.0.0.1' } });
-await server.listen();
+const { server, url } = await startDevServer();
 const electron = createRequire(import.meta.url)('electron');
 const child = spawn(electron, ['.', ...process.argv.slice(2)], {
   stdio: 'inherit',
-  env: { ...process.env, PROJECT_ARCHIVE_DEV_URL: server.resolvedUrls.local[0] },
+  env: { ...process.env, PROJECT_ARCHIVE_DEV_URL: url },
 });
 child.on('exit', async (code) => {
   await server.close();

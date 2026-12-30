@@ -7,20 +7,20 @@ import {
   Activity,
   AlertCircle,
   CheckCircle2,
+  CircleSlash,
   Clock,
   Loader2,
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
-import type { JobStatus } from '../../shared/contracts';
+import type { StageTimestamp } from '../../shared/contracts';
 import { getJobStatusLabel } from '../utils/formatters';
 
 interface StatusLabelProps {
-  status: JobStatus;
-  compact?: boolean;
+  status: StageTimestamp['status'];
 }
 
-export function StatusLabel({ status, compact = false }: StatusLabelProps) {
+export function StatusLabel({ status }: StatusLabelProps) {
   const label = getJobStatusLabel(status);
 
   switch (status) {
@@ -31,11 +31,12 @@ export function StatusLabel({ status, compact = false }: StatusLabelProps) {
           <span>{label}</span>
         </span>
       );
+    case 'starting':
     case 'analyzing':
       return (
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 whitespace-nowrap shrink-0">
           <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" aria-hidden="true" />
-          <span>{compact ? 'Analyse' : label}</span>
+          <span>{label}</span>
         </span>
       );
     case 'processing':
@@ -46,6 +47,7 @@ export function StatusLabel({ status, compact = false }: StatusLabelProps) {
         </span>
       );
     case 'verifying':
+    case 'publishing':
       return (
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 whitespace-nowrap shrink-0">
           <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -70,6 +72,13 @@ export function StatusLabel({ status, compact = false }: StatusLabelProps) {
       return (
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap shrink-0">
           <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{label}</span>
+        </span>
+      );
+    case 'interrupted':
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap shrink-0">
+          <CircleSlash className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{label}</span>
         </span>
       );

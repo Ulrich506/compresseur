@@ -107,6 +107,8 @@ export function getJobStatusLabel(status: StageTimestamp['status']): string {
   switch (status) {
     case 'pending':
       return 'En attente';
+    case 'starting':
+      return 'Initialisation';
     case 'analyzing':
       return 'Analyse';
     case 'processing':
@@ -114,15 +116,17 @@ export function getJobStatusLabel(status: StageTimestamp['status']): string {
     case 'verifying':
       return 'Vérification';
     case 'publishing':
-      return 'Publication';
+      return 'Finalisation';
     case 'cancel_requested':
       return 'Annulation…';
     case 'completed':
-      return 'Terminé';
+      return 'Terminée';
     case 'cancelled':
-      return 'Annulé';
+      return 'Annulée';
     case 'error':
-      return 'Erreur';
+      return 'Échec';
+    case 'interrupted':
+      return 'Interrompue';
   }
 }
 
@@ -130,6 +134,11 @@ export function getVerificationLabel(verification: Verification | undefined, sta
   if (verification === 'passed') return 'Contrôles d’intégrité réussis';
   if (verification === 'structure_only') return 'Structure valide (aucune somme de contrôle dans l’archive)';
   return isFinalStatus(status) ? 'Non effectuée' : 'En attente';
+}
+
+/** Vrai si un processus moteur travaille : une tâche en file n'est pas « en cours ». */
+export function isJobRunning(status: JobStatus): boolean {
+  return !isFinalStatus(status) && status !== 'pending';
 }
 
 export function isJobActive(status: JobStatus): boolean {

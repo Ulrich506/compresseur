@@ -198,8 +198,8 @@ export class JobManager {
     const password = record.password;
     delete record.password;
     this.patch(record, {
-      status: 'analyzing',
-      phase: 'analyzing',
+      status: 'starting',
+      phase: null,
       startedAt: new Date().toISOString(),
       tempDirectory: path.join(settings.tempDirectoryPath, 'jobs', id),
     });
@@ -226,6 +226,10 @@ export class JobManager {
   private applyEvent(record: JobRecord, event: WorkerEvent): void {
     const cancelling = record.job.status === 'cancel_requested';
     switch (event.type) {
+      // Premier signe de vie du moteur : l'opération a réellement commencé.
+      case 'analysis_started':
+        this.patch(record, { status: cancelling ? 'cancel_requested' : 'analyzing', phase: 'analyzing' });
+        break;
       case 'analysis_completed':
         if (record.demand.type === 'compress') {
           this.patch(record, {

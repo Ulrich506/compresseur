@@ -65,7 +65,8 @@ it('suit une opération et ne propose que les actions valides', async () => {
   await open('Opérations');
   await screen.findByText('Aucune opération en cours');
   act(() => emit(job({})));
-  expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('40');
+  // Balise <progress> native : la valeur exposée est celle du moteur.
+  expect(screen.getByRole('progressbar')).toHaveProperty('position', 0.4);
   expect(screen.queryByRole('button', { name: 'Ouvrir le dossier' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
   expect(service.cancelJob).toHaveBeenCalledWith('j1');
@@ -73,7 +74,7 @@ it('suit une opération et ne propose que les actions valides', async () => {
   expect(screen.getByText('Annulation…')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();
   act(() => emit(job({ status: 'cancelled', phase: null })));
-  expect(screen.getAllByText('Annulé').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Annulée').length).toBeGreaterThan(0);
   await waitFor(() => expect(service.getHistory).toHaveBeenCalledTimes(2));
 });
 

@@ -31,7 +31,9 @@ export function OperationRow({
   const active = isJobActive(job.status);
   const activity =
     job.status === 'pending'
-      ? 'En file d’attente'
+      ? 'En file d’attente : aucun traitement n’a encore commencé'
+      : job.status === 'starting'
+      ? 'Démarrage du moteur'
       : job.status === 'cancel_requested'
       ? 'Annulation en cours : arrêt au prochain point sûr'
       : job.phase === 'publishing'
@@ -41,16 +43,21 @@ export function OperationRow({
       : job.status === 'completed'
       ? job.outputPath
       : job.destinationPath;
-  const progressFraction = Math.max(0, Math.min(1, job.progress / 100));
+  // Étape sans mesure exacte : barre animée et intitulé, jamais un pourcentage inventé.
+  const indeterminate =
+    job.status === 'starting' ||
+    job.status === 'analyzing' ||
+    job.phase === 'publishing' ||
+    (job.phase !== null && job.totalBytes === null && job.progress === 0);
 
-  const barColor =
+  const tone =
     job.status === 'completed'
-      ? 'bg-emerald-600 dark:bg-emerald-500'
+      ? 'operation-progress--done'
       : job.status === 'error'
-      ? 'bg-red-600 dark:bg-red-500'
+      ? 'operation-progress--failed'
       : job.status === 'cancelled' || job.status === 'cancel_requested'
-      ? 'bg-amber-500 dark:bg-amber-400'
-      : 'bg-blue-600 dark:bg-blue-500';
+      ? 'operation-progress--stopped'
+      : '';
 
   return (
     <article className="rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] p-4 sm:p-5 space-y-3.5">
@@ -75,27 +82,20 @@ export function OperationRow({
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <StatusLabel status={job.status} />
+          <StatusLabel status={job.phase === 'publishing' && job.status === 'verifying' ? 'publishing' : job.status} />
           <span className="text-[13px] font-mono font-medium tabular-nums text-slate-800 dark:text-[#E6ECF2] w-10 text-right">
-            {job.progress}%
+            {indeterminate ? '…' : `${job.progress}%`}
           </span>
         </div>
       </div>
 
-      {/* Barre de progression GPU-composited */}
-      <div
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={job.progress}
+      {/* Élément natif : la valeur passe par un attribut, sans style en ligne */}
+      <progress
+        max={100}
+        value={indeterminate ? undefined : job.progress}
         aria-label={`Progression de ${job.name}`}
-        className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-[#1F2733] overflow-hidden"
-      >
-        <div
-          className={`h-full w-full progress-fill rounded-full ${barColor}`}
-          style={{ transform: `scaleX(${progressFraction})` }}
-        />
-      </div>
+        className={`operation-progress ${tone}`}
+      />
 
       {/* Message d'erreur explicite si applicable */}
       {job.status === 'error' && job.error && (
@@ -119,6 +119,19 @@ export function OperationRow({
               {formatBytes(job.processedBytes)}
             </strong>{' '}
             / <span className="font-mono">{job.totalBytes === null ? 'inconnu' : formatBytes(job.totalBytes)}</span>
+          </span>
+          <span className="text-slate-300 dark:text-[#2C3545]" aria-hidden="true">
+            ·
+          </span>
+          <span>
+            Éléments :{' '}
+            <strong className="font-mono font-medium text-slate-800 dark:text-[#E6ECF2]">{job.processedEntries}</strong>
+            {job.totalEntries !== null && (
+              <>
+                {' '}
+                / <span className="font-mono">{job.totalEntries}</span>
+              </>
+            )}
           </span>
           <span className="text-slate-300 dark:text-[#2C3545]" aria-hidden="true">
             ·

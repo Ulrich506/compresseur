@@ -81,14 +81,14 @@ export function DropZone({ mode, onPaths, isReading = false, compact = false }: 
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`rounded-lg border transition-colors ${borderClasses} ${
+      className={`@container rounded-lg border transition-colors ${borderClasses} ${
         compact ? 'px-5 py-4' : 'px-6 py-10'
       }`}
     >
       <div
         className={`flex ${
           compact
-            ? 'flex-col sm:flex-row sm:items-center sm:justify-between gap-4'
+            ? 'flex-col @xl:flex-row @xl:items-center @xl:justify-between gap-4'
             : 'flex-col items-center text-center'
         }`}
       >

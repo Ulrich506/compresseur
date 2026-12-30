@@ -82,7 +82,9 @@ describe('file d’attente', () => {
   it('applique réellement la limite de concurrence et l’ordre d’arrivée', async () => {
     const jobs = await Promise.all(['a', 'b', 'c'].map((name) => manager.startCompression(request(name))));
     expect(runs).toHaveLength(1);
-    expect(jobs.map((job) => manager.get(job.id)!.status)).toEqual(['analyzing', 'pending', 'pending']);
+    expect(jobs.map((job) => manager.get(job.id)!.status)).toEqual(['starting', 'pending', 'pending']);
+    runs[0].emit({ type: 'analysis_started' });
+    expect(manager.get(jobs[0].id)!.status).toBe('analyzing');
     await runs[0].end(completed('/x/a.zip'));
     expect(runs).toHaveLength(2);
     expect(runs[1].job.jobId).toBe(jobs[1].id);
@@ -112,7 +114,7 @@ describe('file d’attente', () => {
     runs[0].emit({ status: 'processing', phase: 'compressing', progress: 45, processedBytes: 1, totalBytes: 2 });
     expect(manager.get(id)!.status).toBe('cancel_requested');
     await runs[0].end({ kind: 'cancelled' });
-    expect(manager.get(id)!.stages.map((stage) => stage.status)).toEqual(['pending', 'analyzing', 'processing', 'cancel_requested', 'cancelled']);
+    expect(manager.get(id)!.stages.map((stage) => stage.status)).toEqual(['pending', 'starting', 'processing', 'cancel_requested', 'cancelled']);
     expect(manager.get(id)!.progress).toBeLessThan(100);
   });
 });

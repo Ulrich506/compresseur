@@ -8,7 +8,8 @@ files:
   - electron/dist/**/*
   - package.json
 extraResources:
-  - from: electron/resources/binaries
+  # Un dossier par système : fabriquer un paquet ne touche pas au moteur d'un autre.
+  - from: electron/resources/binaries/${platform}
     to: binaries
   - from: electron/resources/icon.png
     to: icon.png

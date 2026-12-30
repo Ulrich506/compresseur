@@ -1,4 +1,4 @@
-// Compile le worker Rust et le dépose dans electron/resources/binaries.
+// Compile le worker Rust et le dépose dans electron/resources/binaries/<système>.
 // Usage : node scripts/build-worker.mjs [--target <triplet>] [--debug]
 import { execFileSync } from 'node:child_process';
 import { chmodSync, copyFileSync, mkdirSync, rmSync } from 'node:fs';
@@ -8,7 +8,10 @@ import { WINDOWS_TARGET, windowsCrossEnv } from './windows-cross.mjs';
 const args = process.argv.slice(2);
 const target = args.includes('--target') ? args[args.indexOf('--target') + 1] : null;
 const profile = args.includes('--debug') ? 'debug' : 'release';
-const windows = target ? target.includes('windows') : process.platform === 'win32';
+const platform = !target
+  ? process.platform
+  : target.includes('windows') ? 'win32' : target.includes('apple') ? 'darwin' : 'linux';
+const windows = platform === 'win32';
 const root = path.resolve(import.meta.dirname, '..');
 
 const env = target === WINDOWS_TARGET && process.platform !== 'win32' ? windowsCrossEnv() : { ...process.env };
@@ -20,7 +23,7 @@ execFileSync('cargo', cargo, { cwd: root, env, stdio: 'inherit' });
 
 const name = windows ? 'archive-worker.exe' : 'archive-worker';
 const source = path.join(env.CARGO_TARGET_DIR ?? path.join(root, 'target'), target ?? '', profile, name);
-const directory = path.join(root, 'electron/resources/binaries');
+const directory = path.join(root, 'electron/resources/binaries', platform);
 rmSync(directory, { recursive: true, force: true });
 mkdirSync(directory, { recursive: true });
 copyFileSync(source, path.join(directory, name));

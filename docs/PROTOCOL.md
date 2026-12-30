@@ -15,7 +15,7 @@ Un processus traite un seul job. Première ligne envoyée sur `stdin` :
 Pour annuler : `{"protocolVersion":1,"type":"cancel_job","jobId":"…"}`. **Fermer `stdin` annule aussi** : le worker ne survit pas à l'application. Pour un essai au terminal, garder donc l'entrée ouverte :
 
 ```bash
-(cat demande.json; sleep 60) | electron/resources/binaries/archive-worker
+(cat demande.json; sleep 60) | electron/resources/binaries/linux/archive-worker
 ```
 
 ### Demandes

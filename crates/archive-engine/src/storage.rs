@@ -97,9 +97,9 @@ impl Storage {
     pub fn mark_interrupted(&self) -> ArchiveResult<usize> {
         self.conn
             .execute(
-                "UPDATE history SET status = 'error',
+                "UPDATE history SET status = 'interrupted',
                      error = 'Opération interrompue par la fermeture de l''application.'
-                 WHERE status NOT IN ('completed', 'cancelled', 'error')",
+                 WHERE status NOT IN ('completed', 'cancelled', 'error', 'interrupted')",
                 [],
             )
             .map_err(storage_error)
@@ -197,7 +197,7 @@ impl Storage {
     pub fn clear_history(&self) -> ArchiveResult<usize> {
         self.conn
             .execute(
-                "DELETE FROM history WHERE status IN ('completed', 'cancelled', 'error')",
+                "DELETE FROM history WHERE status IN ('completed', 'cancelled', 'error', 'interrupted')",
                 [],
             )
             .map_err(storage_error)
@@ -242,7 +242,7 @@ mod tests {
         assert_eq!(storage.mark_interrupted().unwrap(), 1);
         let history = storage.list_history().unwrap();
         assert_eq!(history[0]["id"], "bb");
-        assert_eq!(history[0]["status"], "error");
+        assert_eq!(history[0]["status"], "interrupted");
         assert!(history[0]["errorMessage"].as_str().unwrap().contains("interrompue"));
         assert_eq!(history[1]["status"], "completed");
         assert_eq!(history[1]["outputPath"], "/tmp/é.zip");

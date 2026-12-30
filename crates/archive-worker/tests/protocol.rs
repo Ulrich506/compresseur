@@ -330,7 +330,7 @@ fn a_killed_worker_is_recovered_by_the_service() {
     );
     assert_eq!(call(7, "mark_interrupted", Value::Null), 1);
     let history = call(8, "list_history", Value::Null);
-    assert_eq!(history[0]["status"], "error");
+    assert_eq!(history[0]["status"], "interrupted");
     assert!(!history.to_string().contains("hunter2"));
     call(9, "delete_history", json!("h1"));
     call(10, "clear_history", Value::Null);

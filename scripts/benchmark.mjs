@@ -20,7 +20,7 @@ const { values } = parseArgs({
     jobs: { type: 'string', default: '3' },
   },
 });
-const worker = process.env.ARCHIVE_WORKER ?? path.resolve(import.meta.dirname, '../electron/resources/binaries/archive-worker');
+const worker = process.env.ARCHIVE_WORKER ?? path.resolve(import.meta.dirname, '../electron/resources/binaries', process.platform, 'archive-worker');
 const root = mkdtempSync(path.join(values.dir, 'pa-bench-'));
 const MIO = 1024 * 1024;
 

@@ -73,7 +73,7 @@ export function OperationDetailModal({
 
         <div className="p-5 space-y-5 max-h-[72vh] overflow-y-auto">
           <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-[#1F2733]">
-            <StatusLabel status={job.status} />
+            <StatusLabel status={job.phase === 'publishing' && job.status === 'verifying' ? 'publishing' : job.status} />
             <span className="font-mono text-[13px] tabular-nums text-slate-700 dark:text-[#C5CFDC]">
               {job.progress}% · {formatDuration(job.elapsedMs)}
             </span>

@@ -10,15 +10,19 @@ export type JobType = 'compress' | 'extract';
 
 export type JobStatus =
   | 'pending'
+  /** Le processus moteur est lancé mais n'a pas encore répondu. */
+  | 'starting'
   | 'analyzing'
   | 'processing'
   | 'verifying'
   | 'cancel_requested'
   | 'completed'
   | 'cancelled'
-  | 'error';
+  | 'error'
+  | 'interrupted';
 
-export type FinalJobStatus = 'completed' | 'cancelled' | 'error';
+/** `interrupted` : l'application s'est arrêtée pendant l'opération (constaté au démarrage suivant). */
+export type FinalJobStatus = 'completed' | 'cancelled' | 'error' | 'interrupted';
 
 export type JobPhase = 'analyzing' | 'compressing' | 'extracting' | 'verifying' | 'publishing';
 
@@ -255,7 +259,7 @@ export const CONCURRENCY_CHOICES = [1, 2, 3, 4, 6];
 export const MIN_VOLUME_BYTES = 1024 * 1024;
 
 export function isFinalStatus(status: JobStatus): status is FinalJobStatus {
-  return status === 'completed' || status === 'cancelled' || status === 'error';
+  return status === 'completed' || status === 'cancelled' || status === 'error' || status === 'interrupted';
 }
 
 /** Raison pour laquelle un nom d'archive est refusé, ou `null` s'il est valide. */

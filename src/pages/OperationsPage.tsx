@@ -9,7 +9,7 @@ import { OperationDetailModal } from '../components/OperationDetailModal';
 import { OperationRow } from '../components/OperationRow';
 import { useArchive } from '../hooks/useArchive';
 import type { OperationJob } from '../../shared/contracts';
-import { formatBytes, isJobActive } from '../utils/formatters';
+import { formatBytes, isJobActive, isJobRunning } from '../utils/formatters';
 
 type JobFilter = 'all' | 'active' | 'completed' | 'issues';
 
@@ -33,10 +33,11 @@ export function OperationsPage() {
 
   const counts = useMemo(() => {
     const active = jobs.filter((j) => isJobActive(j.status)).length;
+    const running = jobs.filter((j) => isJobRunning(j.status)).length;
     const completed = jobs.filter((j) => j.status === 'completed').length;
     const issues = jobs.filter((j) => j.status === 'error' || j.status === 'cancelled').length;
     const processedBytes = jobs.reduce((acc, j) => acc + j.processedBytes, 0);
-    return { total: jobs.length, active, completed, issues, processedBytes };
+    return { total: jobs.length, active, running, waiting: active - running, completed, issues, processedBytes };
   }, [jobs]);
 
   const filteredJobs = useMemo(() => {
@@ -59,7 +60,10 @@ export function OperationsPage() {
       {/* Bandeau de synthèse minimaliste */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
-          { label: 'En cours', value: String(counts.active) },
+          {
+            label: counts.waiting > 0 ? `En cours · ${counts.waiting} en attente` : 'En cours',
+            value: String(counts.running),
+          },
           { label: 'Terminées', value: String(counts.completed) },
           { label: 'Erreurs / Annulées', value: String(counts.issues) },
           { label: 'Volume traité', value: formatBytes(counts.processedBytes) },

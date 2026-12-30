@@ -15,7 +15,7 @@ import { StorageClient } from '../../electron/main/storage-client';
 
 const WORKER =
   process.env.ARCHIVE_WORKER ??
-  path.resolve('electron/resources/binaries', process.platform === 'win32' ? 'archive-worker.exe' : 'archive-worker');
+  path.resolve('electron/resources/binaries', process.platform, process.platform === 'win32' ? 'archive-worker.exe' : 'archive-worker');
 const silent = { error: () => {}, info: () => {}, debug: () => {} };
 
 let root: string;
@@ -127,7 +127,7 @@ describe('worker réel', () => {
     expect(await second.settings.load()).toMatchObject({ theme: 'dark', maxConcurrentJobs: 3 });
     expect(await second.history.markInterrupted()).toBe(1);
     const [entry] = await second.history.list();
-    expect(entry).toMatchObject({ name: 'coupée.zip', status: 'error' } satisfies Partial<HistoryEntry>);
+    expect(entry).toMatchObject({ name: 'coupée.zip', status: 'interrupted' } satisfies Partial<HistoryEntry>);
     expect(entry.errorMessage).toMatch(/interrompue/);
     await second.settings.reset();
     expect(await second.history.list()).toHaveLength(1);

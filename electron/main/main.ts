@@ -36,8 +36,9 @@ if (!app.commandLine.hasSwitch('user-data-dir')) {
 
 function workerPath(): string {
   const name = process.platform === 'win32' ? 'archive-worker.exe' : 'archive-worker';
-  const base = app.isPackaged ? process.resourcesPath : path.join(projectRoot, 'electron/resources');
-  return path.join(base, 'binaries', name);
+  return app.isPackaged
+    ? path.join(process.resourcesPath, 'binaries', name)
+    : path.join(projectRoot, 'electron/resources/binaries', process.platform, name);
 }
 
 /** Propre à l'utilisateur : le moteur refuse une racine qui ne lui appartient pas. */

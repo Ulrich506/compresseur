@@ -40,9 +40,12 @@ test('file d’attente, annulation et fermeture confirmée (BE-07, BE-08)', asyn
   await progressing(page);
   assert.equal((await statuses(page))['second.tar.gz'], 'pending');
   await page.getByText('2 opérations actives').click();
+  // Une tâche en file n'est pas comptée comme « en cours ».
+  await page.getByText('En cours · 1 en attente').waitFor();
+  await page.getByText('En file d’attente : aucun traitement n’a encore commencé').waitFor();
 
   await page.getByRole('button', { name: 'Annuler', exact: true }).last().click();
-  await page.getByText('Annulé', { exact: true }).waitFor();
+  await page.getByText('Annulée', { exact: true }).waitFor();
   await page.waitForFunction(async () =>
     (await window.projectArchive.getJobs()).value.some((job) => job.status === 'processing'));
   assert.equal(readdirSync(at('sortie')).filter((name) => !name.startsWith('.')).length, 0, 'aucun partiel visible');
@@ -103,7 +106,7 @@ test('arrêt brutal : reprise d’un état cohérent (FS-04)', async (t) => {
   const { page } = await launch(space);
   assert.deepEqual(readdirSync(at('sortie')), ['.project-archive-perso.partial'], 'seul le partiel du job est effacé');
   await goTo(page, 'Historique');
-  await page.getByRole('cell', { name: 'Erreur' }).waitFor();
+  await page.getByRole('cell', { name: 'Interrompue' }).waitFor();
   await page.getByRole('button', { name: /^Détails de/ }).click();
   await page.getByText(/Opération interrompue par la fermeture/).waitFor();
 });

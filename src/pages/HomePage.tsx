@@ -48,6 +48,17 @@ const isFullPath = (path: string) => /^(~?[\\/]|[A-Za-z]:[\\/])/.test(path.trim(
 
 const isIndexed = (path: string) => /\.(zip|7z|rar)(\.\d{3})?$/i.test(path);
 
+/*
+ * Disposition commune à Compresser et Décompresser : dépôt à gauche, options à
+ * droite dès 1 024 px, donc aussi à la taille minimale de la fenêtre. À partir
+ * de 1 280 px, proportions 8/4 de la maquette. Le panneau défile seul.
+ */
+const SPLIT_GRID =
+  'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[repeat(12,minmax(0,1fr))] gap-6 items-start';
+const MAIN_COLUMN = 'xl:col-span-8 space-y-4 min-w-0';
+const SIDE_PANEL =
+  'xl:col-span-4 rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] p-5 space-y-5 lg:sticky lg:top-0 lg:max-h-[calc(100vh-176px)] lg:overflow-y-auto';
+
 export function HomePage() {
   const { service, homeMode, setHomeMode, settings, startCompression, startExtraction, notify } = useArchive();
 
@@ -263,9 +274,9 @@ export function HomePage() {
 
       {/* MODE A : COMPRESSER */}
       {homeMode === 'compress' && (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div className={SPLIT_GRID}>
           {/* Colonne gauche : Dépôt et liste des éléments */}
-          <div className="xl:col-span-8 space-y-4 min-w-0">
+          <div className={MAIN_COLUMN}>
             <DropZone
               mode="compress"
               onPaths={handleAddPaths}
@@ -414,7 +425,7 @@ export function HomePage() {
           </div>
 
           {/* Colonne droite : Paramètres de l'archive */}
-          <aside className="xl:col-span-4 rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] p-5 space-y-5">
+          <aside className={SIDE_PANEL}>
             <h2 className="text-[14.5px] font-semibold text-slate-900 dark:text-[#E6ECF2]">
               Configuration de l’archive
             </h2>
@@ -626,9 +637,9 @@ export function HomePage() {
 
       {/* MODE B : DÉCOMPRESSER */}
       {homeMode === 'extract' && (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div className={SPLIT_GRID}>
           {/* Colonne gauche : Sélection d'archive + arborescence */}
-          <div className="xl:col-span-8 space-y-4 min-w-0">
+          <div className={MAIN_COLUMN}>
             <DropZone
               mode="extract"
               onPaths={([path]) => handleInspect(path)}
@@ -722,7 +733,7 @@ export function HomePage() {
           </div>
 
           {/* Colonne droite : Options d'extraction */}
-          <aside className="xl:col-span-4 rounded-lg border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#141921] p-5 space-y-5">
+          <aside className={SIDE_PANEL}>
             <h2 className="text-[14.5px] font-semibold text-slate-900 dark:text-[#E6ECF2]">
               Options d’extraction
             </h2>

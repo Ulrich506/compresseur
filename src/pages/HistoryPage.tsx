@@ -19,7 +19,7 @@ import { HistoryDetailModal } from '../components/HistoryDetailModal';
 import { StatusLabel } from '../components/StatusLabel';
 import { useArchive } from '../hooks/useArchive';
 import { FORMAT_DEFINITIONS } from '../data/formats';
-import type { ArchiveFormat, HistoryEntry, JobType } from '../../shared/contracts';
+import type { ArchiveFormat, FinalJobStatus, HistoryEntry, JobType } from '../../shared/contracts';
 import { formatBytes, formatDuration, formatRelativeDate } from '../utils/formatters';
 
 type SortKey = 'name' | 'date' | 'size';
@@ -47,7 +47,7 @@ export function HistoryPage() {
 
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | JobType>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'cancelled' | 'error'>(
+  const [statusFilter, setStatusFilter] = useState<'all' | FinalJobStatus>(
     'all'
   );
   const [formatFilter, setFormatFilter] = useState<'all' | ArchiveFormat>('all');
@@ -153,16 +153,17 @@ export function HistoryPage() {
               value={statusFilter}
               onChange={(e) =>
                 setStatusFilter(
-                  e.target.value as 'all' | 'completed' | 'cancelled' | 'error'
+                  e.target.value as 'all' | FinalJobStatus
                 )
               }
               aria-label="Filtrer par état"
               className="px-3 py-2 rounded-md border border-slate-200 dark:border-[#232B38] bg-white dark:bg-[#0D1117] text-[12.5px] text-slate-800 dark:text-[#E6ECF2] cursor-pointer"
             >
               <option value="all">Tous les états</option>
-              <option value="completed">Terminé</option>
-              <option value="cancelled">Annulé</option>
-              <option value="error">Erreur</option>
+              <option value="completed">Terminée</option>
+              <option value="cancelled">Annulée</option>
+              <option value="error">Échec</option>
+              <option value="interrupted">Interrompue</option>
             </select>
 
             <button
@@ -310,7 +311,7 @@ export function HistoryPage() {
                       {entry.status === 'completed' ? formatBytes(entry.finalBytes) : '—'}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
-                      <StatusLabel status={entry.status} compact />
+                      <StatusLabel status={entry.status} />
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-end gap-1">
