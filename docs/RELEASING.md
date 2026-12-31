@@ -17,6 +17,8 @@ git push origin vX.Y.Z
 
 Un tag comme `v1.1.0-beta.1` crée une préversion.
 
+Si **Contrôles** a déjà réussi sur le commit du tag, ses paquets peuvent être publiés sans nouvelle fabrication, pendant sept jours : `gh workflow run release.yml -f tag=vX.Y.Z -f run=<numéro de l'exécution>`. La publication refuse une exécution qui n'est pas verte ou qui porte sur un autre commit.
+
 ## Ce que fait la publication
 
 | Étape | Fichier |
